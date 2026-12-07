@@ -1,0 +1,2791 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ตลาดเงินเฟ้อ-เงินฝืด | Market Tycoon</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for Economic Trends -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Prompt for clean Thai UI -->
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            background-color: #f8fafc;
+        }
+        
+        /* Custom Animations */
+        @keyframes flipIn {
+            0% { transform: perspective(600px) rotateY(90deg) scale(0.8); opacity: 0; }
+            100% { transform: perspective(600px) rotateY(0deg) scale(1); opacity: 1; }
+        }
+        .animate-card-flip {
+            animation: flipIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes pulseSlow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+        .animate-pulse-slow {
+            animation: pulseSlow 2s infinite ease-in-out;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.92); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop-in {
+            animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* Custom Scrollbar for Mobile */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col justify-between">
+
+    <!-- ==================== HEADER / STATUS BAR ==================== -->
+    <header id="gameHeader" class="hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md shadow-sm border-b border-slate-200 transition-colors duration-300">
+        <div class="max-w-md mx-auto px-3 py-2.5">
+            <!-- Top Row: Round, Economy Status & Classroom Live Button -->
+            <div class="flex items-center justify-between gap-1.5 mb-2">
+                <div class="flex items-center gap-1 bg-slate-100 px-2 py-1 rounded-xl border border-slate-200 shrink-0">
+                    <span class="text-[11px] font-semibold text-slate-500">รอบ</span>
+                    <span id="roundDisplay" class="text-xs sm:text-sm font-extrabold text-slate-800">1/6</span>
+                </div>
+
+                <!-- Dynamic Economy Badge -->
+                <div id="economyBadge" class="flex-1 text-center py-1 px-2 rounded-xl font-bold text-xs shadow-sm transition-all duration-300 bg-emerald-100 text-emerald-800 border border-emerald-300 truncate">
+                    🟢 สภาวะปกติ
+                </div>
+
+                <!-- Live Classroom Leaderboard Button -->
+                <button onclick="openLeaderboardModal()" id="liveBoardHeaderBtn" class="relative p-1.5 px-2 rounded-xl bg-indigo-100 text-indigo-700 hover:bg-indigo-200 active:scale-95 transition flex items-center gap-1 text-xs font-extrabold border border-indigo-200 shrink-0" title="ตารางคะแนนห้องเรียน">
+                    <span>🏆</span>
+                    <span id="headerRoomTag" class="hidden sm:inline text-[10px]">อันดับ</span>
+                    <span id="liveDotIndicator" class="hidden w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+                </button>
+
+                <!-- Mute / Unmute Button -->
+                <button onclick="toggleSound()" id="soundBtn" class="p-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 active:scale-95 transition shrink-0 border border-slate-200" title="เปิด/ปิดเสียง">
+                    🔊
+                </button>
+            </div>
+
+            <!-- Bottom Row: Balances & System Drain -->
+            <div class="grid grid-cols-2 gap-2">
+                <!-- Merchant Wallet -->
+                <div id="merchantCardHeader" class="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 transition-all">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-lg">🏪</span>
+                        <div>
+                            <div class="text-[10px] font-semibold text-amber-700 leading-tight">เงินพ่อค้า</div>
+                            <div id="merchantMoneyDisplay" class="text-sm font-extrabold text-amber-900">1,000 ฿</div>
+                        </div>
+                    </div>
+                    <span id="merchantBadgeTurn" class="hidden text-[10px] bg-amber-500 text-white px-1.5 py-0.5 rounded-md font-bold">ตาเดิน</span>
+                </div>
+
+                <!-- Customer Wallet -->
+                <div id="customerCardHeader" class="flex items-center justify-between bg-sky-50 border border-sky-200 rounded-xl px-2.5 py-1.5 transition-all">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-lg">🛒</span>
+                        <div>
+                            <div class="text-[10px] font-semibold text-sky-700 leading-tight">เงินลูกค้า</div>
+                            <div id="customerMoneyDisplay" class="text-sm font-extrabold text-sky-900">1,000 ฿</div>
+                        </div>
+                    </div>
+                    <span id="customerBadgeTurn" class="hidden text-[10px] bg-sky-500 text-white px-1.5 py-0.5 rounded-md font-bold">ตาเดิน</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTAINER ==================== -->
+    <main class="flex-1 w-full max-w-md mx-auto p-3 sm:p-4 flex flex-col">
+
+        <!-- 1. SETUP SCREEN -->
+        <section id="setupScreen" class="flex-1 flex flex-col justify-between py-1">
+            <div>
+                <!-- Pop-Market Cartoon SVG Hero Banner -->
+                <div class="bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 rounded-3xl p-4 text-white shadow-lg mb-3.5 relative overflow-hidden">
+                    <!-- Top Utility Row inside Hero -->
+                    <div class="flex items-center justify-between relative z-10 mb-2">
+                        <span class="inline-flex items-center gap-1 bg-white/20 backdrop-blur-sm text-[11px] font-bold px-2.5 py-1 rounded-full">
+                            <span>⚡</span> POP-MARKET ARCADE
+                        </span>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="openClassroomLobby()" class="bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold text-[11px] px-2.5 py-1 rounded-full shadow-sm active:scale-95 transition flex items-center gap-1">
+                                <span>🏫</span> โหมดห้องเรียน / ตารางคะแนน
+                            </button>
+                            <button type="button" onclick="toggleSound()" id="setupSoundBtn" class="bg-white/20 hover:bg-white/30 text-white text-xs w-7 h-7 rounded-full flex items-center justify-center active:scale-95 transition">
+                                🔊
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 relative z-10">
+                        <div class="flex-1">
+                            <h1 class="text-2xl font-extrabold tracking-tight leading-tight">
+                                ตลาดเงินเฟ้อ-เงินฝืด
+                            </h1>
+                            <p class="text-indigo-100 text-xs mt-1 leading-relaxed">
+                                จำลองกลไกของแพง การชะลอซื้อ และควบคุมปริมาณเงินในตลาด
+                            </p>
+                        </div>
+                        <!-- Vibrant Cartoon Market Stall SVG -->
+                        <div class="w-24 h-24 shrink-0">
+                            <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                                <circle cx="60" cy="60" r="54" fill="rgba(255,255,255,0.16)"/>
+                                <!-- Market Stall Base -->
+                                <rect x="24" y="66" width="72" height="34" rx="6" fill="#fbbf24" stroke="#78350f" stroke-width="3"/>
+                                <rect x="30" y="72" width="60" height="12" rx="3" fill="#fef3c7"/>
+                                <!-- Goods on Stall -->
+                                <circle cx="40" cy="62" r="7" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+                                <circle cx="54" cy="61" r="7" fill="#22c55e" stroke="#14532d" stroke-width="2"/>
+                                <circle cx="68" cy="62" r="7" fill="#f97316" stroke="#7c2d12" stroke-width="2"/>
+                                <circle cx="82" cy="62" r="7" fill="#38bdf8" stroke="#0c4a6e" stroke-width="2"/>
+                                <!-- Striped Awning -->
+                                <path d="M18 46 L102 46 L96 28 L24 28 Z" fill="#f43f5e" stroke="#881337" stroke-width="3" stroke-linejoin="round"/>
+                                <path d="M18 46 Q25 56 32 46 Q39 56 46 46 Q53 56 60 46 Q67 56 74 46 Q81 56 88 46 Q95 56 102 46" fill="#fff1f2" stroke="#881337" stroke-width="2.5"/>
+                                <!-- Floating Coin & Chart Tag -->
+                                <circle cx="94" cy="24" r="12" fill="#fde047" stroke="#854d0e" stroke-width="2.5"/>
+                                <text x="94" y="29" text-anchor="middle" font-size="13" font-weight="bold" fill="#854d0e">฿</text>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- Active Classroom Room Indicator Pill -->
+                    <div id="setupRoomBadge" class="hidden mt-2.5 bg-slate-900/40 border border-white/25 rounded-2xl px-3 py-1.5 flex items-center justify-between text-xs">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                            <span>ห้องเรียน: <strong id="setupRoomCodeText" class="text-amber-300">ECON-88</strong></span>
+                            <span class="text-indigo-200">(<span id="setupPlayerNameText">นักเรียน</span>)</span>
+                        </div>
+                        <button type="button" onclick="openClassroomLobby()" class="underline text-[11px] text-amber-200 font-bold">แก้ไข</button>
+                    </div>
+                </div>
+
+                <!-- Step 1: Select Mode -->
+                <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 mb-3">
+                    <h2 class="text-xs font-extrabold text-slate-700 mb-2 flex items-center gap-1.5 uppercase tracking-wide">
+                        <span class="bg-indigo-600 text-white w-5 h-5 rounded-full inline-flex items-center justify-center text-[11px]">1</span>
+                        เลือกรูปแบบการเล่น
+                    </h2>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" onclick="selectMode('ai')" id="modeAiBtn" class="mode-btn p-2.5 rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-left transition active:scale-95">
+                            <div class="text-xl mb-0.5">🤖</div>
+                            <div class="font-bold text-xs text-indigo-900">แข่งกับ AI</div>
+                            <div class="text-[10px] text-indigo-700 leading-tight mt-0.5">เล่นคนเดียวได้ทันที</div>
+                        </button>
+                        <button type="button" onclick="selectMode('pass')" id="modePassBtn" class="mode-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white text-left transition active:scale-95">
+                            <div class="text-xl mb-0.5">📱</div>
+                            <div class="font-bold text-xs text-slate-800">สลับ 2 คน</div>
+                            <div class="text-[10px] text-slate-500 leading-tight mt-0.5">เล่นกับเพื่อนเครื่องเดียว</div>
+                        </button>
+                        <button type="button" onclick="selectMode('classroom')" id="modeClassroomBtn" class="mode-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white text-left transition active:scale-95">
+                            <div class="text-xl mb-0.5">🏫</div>
+                            <div class="font-bold text-xs text-slate-800">แข่งในห้อง</div>
+                            <div class="text-[10px] text-slate-500 leading-tight mt-0.5">ซิงค์อันดับเรียลไทม์</div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 2: Select Role -->
+                <div id="roleSelectSection" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 mb-3 transition-all">
+                    <h2 class="text-xs font-extrabold text-slate-700 mb-2 flex items-center gap-1.5 uppercase tracking-wide">
+                        <span class="bg-indigo-600 text-white w-5 h-5 rounded-full inline-flex items-center justify-center text-[11px]">2</span>
+                        เลือกบทบาทของคุณ
+                    </h2>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" onclick="selectRole('merchant')" id="roleMerchantBtn" class="role-btn p-3 rounded-2xl border-2 border-amber-500 bg-amber-50 text-left transition active:scale-95 flex items-center gap-2.5">
+                            <!-- Merchant Avatar SVG -->
+                            <div class="w-11 h-11 rounded-xl bg-amber-200/70 flex items-center justify-center shrink-0">
+                                <svg viewBox="0 0 64 64" class="w-9 h-9">
+                                    <circle cx="32" cy="34" r="18" fill="#fde68a" stroke="#92400e" stroke-width="3"/>
+                                    <path d="M12 24 L52 24 L46 12 L18 12 Z" fill="#f59e0b" stroke="#92400e" stroke-width="3" stroke-linejoin="round"/>
+                                    <circle cx="26" cy="33" r="2.5" fill="#78350f"/>
+                                    <circle cx="38" cy="33" r="2.5" fill="#78350f"/>
+                                    <path d="M26 41 Q32 46 38 41" fill="none" stroke="#78350f" stroke-width="2.5" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <div class="font-extrabold text-xs sm:text-sm text-amber-900">พ่อค้า</div>
+                                <div class="text-[10px] text-amber-700 leading-tight">ตั้งราคาขาย ทำกำไรสูงสุด</div>
+                            </div>
+                        </button>
+                        <button type="button" onclick="selectRole('customer')" id="roleCustomerBtn" class="role-btn p-3 rounded-2xl border-2 border-slate-200 bg-white text-left transition active:scale-95 flex items-center gap-2.5">
+                            <!-- Customer Avatar SVG -->
+                            <div class="w-11 h-11 rounded-xl bg-sky-100 flex items-center justify-center shrink-0">
+                                <svg viewBox="0 0 64 64" class="w-9 h-9">
+                                    <circle cx="32" cy="34" r="18" fill="#bae6fd" stroke="#0369a1" stroke-width="3"/>
+                                    <path d="M16 26 Q32 8 48 26" fill="#0284c7" stroke="#0369a1" stroke-width="3"/>
+                                    <circle cx="26" cy="33" r="2.5" fill="#0c4a6e"/>
+                                    <circle cx="38" cy="33" r="2.5" fill="#0c4a6e"/>
+                                    <path d="M27 41 Q32 45 37 41" fill="none" stroke="#0c4a6e" stroke-width="2.5" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <div class="font-extrabold text-xs sm:text-sm text-slate-800">ลูกค้า</div>
+                                <div class="text-[10px] text-slate-500 leading-tight">เก็บสินค้าให้ครบ 5 ชนิด</div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Rules Summary Card -->
+                <div class="bg-slate-100/90 rounded-2xl p-3 border border-slate-200 text-xs text-slate-600 space-y-1">
+                    <div class="font-bold text-slate-800 flex items-center gap-1">
+                        <span>🎯</span> กติกาและเป้าหมาย (เล่นทั้งหมด 6 รอบ)
+                    </div>
+                    <p>• <strong>เงินทุนเริ่มต้น:</strong> ฝ่ายละ <strong>1,000 บาท</strong> เท่ากัน</p>
+                    <p>• <strong>เป้าหมายพ่อค้า:</strong> ทำกำไรสุทธิให้สูงกว่าความคุ้มค่าของลูกค้าและเงินไม่ติดลบ</p>
+                    <p>• <strong>เป้าหมายลูกค้า (2 เงื่อนไข):</strong> 1) ต้องเก็บสินค้าให้ครบทั้ง <strong>5 ชนิด</strong> 2) ต้องซื้ออย่างคุ้มค่าจนทำคะแนนชนะกำไรของพ่อค้า!</p>
+                </div>
+            </div>
+
+            <!-- Start Button -->
+            <button onclick="startGame()" class="mt-4 w-full bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:opacity-95 text-white font-extrabold text-base py-3.5 rounded-2xl shadow-lg shadow-indigo-200 active:scale-[0.98] transition flex items-center justify-center gap-2">
+                <span>เริ่มเกมจำลองตลาด</span>
+                <span>🚀</span>
+            </button>
+        </section>
+
+        <!-- 2. ACTIVE GAMEPLAY SCREEN -->
+        <section id="playScreen" class="hidden flex-1 flex flex-col">
+            
+            <!-- Dynamic Market Scene Illustration Banner -->
+            <div id="marketSceneCard" class="rounded-2xl p-3 mb-2.5 shadow-sm border transition-all duration-300 bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-200 flex items-center justify-between gap-2.5">
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-1.5 mb-0.5">
+                        <span id="sceneStateTag" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-600 text-white">สภาวะปกติ</span>
+                        <span id="sceneSubTag" class="text-[10px] font-bold text-emerald-700 truncate">กลไกตลาดสมดุล</span>
+                    </div>
+                    <p id="sceneNarrative" class="text-xs font-semibold text-slate-700 leading-snug">
+                        ผู้คนจับจ่ายใช้สอยตามปกติ ราคาสินค้าคงที่
+                    </p>
+                </div>
+                <!-- Dynamic SVG Scene Illustration -->
+                <div id="marketSceneSvg" class="w-16 h-14 shrink-0 flex items-center justify-center">
+                    <!-- Rendered dynamically via JS based on economyState -->
+                </div>
+            </div>
+
+            <!-- Active Event Card Banner (Clickable to inspect) -->
+            <div id="activeEventBanner" onclick="openEventModal()" class="bg-white rounded-2xl p-2.5 shadow-sm border-l-4 border-indigo-500 mb-3 cursor-pointer active:scale-[0.99] transition">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span id="bannerEventIcon" class="text-xl bg-slate-100 p-1.5 rounded-xl shrink-0">📰</span>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <span id="bannerEventTag" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">ข่าวเศรษฐกิจ</span>
+                                <span class="text-[10px] text-slate-400">แตะดูการ์ด</span>
+                            </div>
+                            <h3 id="bannerEventTitle" class="font-bold text-xs sm:text-sm text-slate-800 truncate mt-0.5">ตลาดเปิดทำการปกติ</h3>
+                        </div>
+                    </div>
+                    <span class="text-slate-400 text-xs">ℹ️</span>
+                </div>
+            </div>
+
+            <!-- ==================== MERCHANT TURN VIEW ==================== -->
+            <div id="merchantTurnView" class="hidden flex-1 flex flex-col">
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-2.5 mb-2.5 flex items-center justify-between">
+                    <div>
+                        <h2 class="font-extrabold text-amber-900 text-xs sm:text-sm flex items-center gap-1.5">
+                            <span>🏪</span> เทิร์นของพ่อค้า: ตั้งราคาขาย
+                        </h2>
+                        <p class="text-[11px] text-amber-700">เลือกระดับราคาแต่ละชิ้น (แพงไปลูกค้าอาจชะลอซื้อ)</p>
+                    </div>
+                    <div id="merchantUpgradeBadge" class="hidden bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-1 rounded-lg border border-emerald-300 shrink-0">
+                        ❄️ ตู้แช่ -20%
+                    </div>
+                </div>
+
+                <!-- Product Pricing List -->
+                <div id="merchantProductList" class="space-y-2.5 flex-1 overflow-y-auto pb-2">
+                    <!-- Rendered dynamically via JS -->
+                </div>
+
+                <!-- Merchant Action Footer -->
+                <div class="pt-2.5 mt-auto bg-slate-50">
+                    <button onclick="confirmMerchantPrices()" class="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-extrabold py-3.5 rounded-2xl shadow-md shadow-amber-200 active:scale-[0.98] transition text-sm sm:text-base">
+                        ✅ ยืนยันป้ายราคา & เปิดร้านขาย
+                    </button>
+                </div>
+            </div>
+
+            <!-- ==================== CUSTOMER TURN VIEW ==================== -->
+            <div id="customerTurnView" class="hidden flex-1 flex flex-col">
+                <!-- Customer Inventory Progress Bar (Unified Sticker-Art Collection) -->
+                <div class="bg-gradient-to-br from-sky-50 via-white to-indigo-50 border-2 border-sky-200 rounded-2xl p-3 mb-2.5 shadow-sm">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                            <span class="bg-sky-500 text-white w-5 h-5 rounded-lg inline-flex items-center justify-center text-[11px] shadow-xs">🎒</span>
+                            <span>กระเป๋าสินค้าที่สะสมได้ (<span id="collectedCount" class="text-sky-600">0</span>/5 ชนิด)</span>
+                        </span>
+                        <span id="customerScorePreview" class="text-xs font-extrabold bg-amber-100 text-amber-800 border border-amber-300 px-2 py-0.5 rounded-full">คะแนน: 0</span>
+                    </div>
+                    <div id="customerInventoryIcons" class="grid grid-cols-5 gap-1.5">
+                        <!-- Rendered dynamically with unified renderProductArt() -->
+                    </div>
+                    <div id="collectionGoalBanner" class="hidden mt-2 bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-[11px] font-extrabold px-2.5 py-1 rounded-xl text-center shadow-xs animate-pulse-slow">
+                        🎉 ครบเป้าหมาย 5/5 ชนิดแล้ว! รับโบนัสใหญ่ +250 แต้ม
+                    </div>
+                    <div id="customerLimitNotice" class="hidden mt-2 bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-semibold px-2.5 py-1 rounded-lg">
+                        ⚠️ รอบนี้คนแห่เก็บเงินสด! ซื้อได้สูงสุด 1 ชิ้นเท่านั้น
+                    </div>
+                    <div id="customerVipBadge" class="hidden mt-2 bg-purple-50 border border-purple-200 text-purple-700 text-[11px] font-semibold px-2.5 py-1 rounded-lg">
+                        👑 บัตร VIP: ได้รับส่วนลดทันที 20% ทุกชิ้น!
+                    </div>
+                </div>
+
+                <!-- Shop Shelves -->
+                <div id="customerShopList" class="space-y-2.5 flex-1 overflow-y-auto pb-2">
+                    <!-- Rendered dynamically -->
+                </div>
+
+                <!-- Customer Action Footer -->
+                <div class="pt-2.5 mt-auto bg-slate-50 space-y-2">
+                    <!-- Cart Summary -->
+                    <div class="bg-white border border-slate-200 rounded-xl p-2 flex items-center justify-between text-xs">
+                        <div>
+                            <span class="text-slate-500">ในตะกร้า:</span>
+                            <span id="cartItemCount" class="font-bold text-slate-800 ml-1">0 ชิ้น</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-500">ยอดชำระรวม:</span>
+                            <span id="cartTotalPrice" class="font-extrabold text-sky-600 text-sm ml-1">0 ฿</span>
+                        </div>
+                    </div>
+
+                    <!-- Special Deflation Action: Delay Purchase -->
+                    <button id="delayPurchaseBtn" onclick="customerDelayPurchase()" class="hidden w-full bg-indigo-100 hover:bg-indigo-200 text-indigo-800 border-2 border-indigo-300 font-extrabold py-2.5 rounded-2xl active:scale-[0.98] transition text-xs sm:text-sm flex items-center justify-center gap-1.5">
+                        <span>⏳</span>
+                        <span>ชะลอการซื้อ (รอราคาลงอีกในรอบหน้า)</span>
+                    </button>
+
+                    <!-- Confirm Purchase -->
+                    <button onclick="confirmCustomerPurchase()" id="confirmBuyBtn" class="w-full bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-extrabold py-3.5 rounded-2xl shadow-md shadow-sky-200 active:scale-[0.98] transition text-sm sm:text-base">
+                        🛍️ ยืนยันการซื้อสินค้า
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- 3. ROUND SUMMARY SCREEN -->
+        <section id="roundSummaryScreen" class="hidden flex-1 flex flex-col justify-between py-1">
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <span class="inline-block bg-slate-200 text-slate-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+                            สรุปผลประกอบการ
+                        </span>
+                        <h2 id="summaryRoundTitle" class="text-lg sm:text-xl font-extrabold text-slate-800">จบการซื้อขายรอบที่ 1</h2>
+                    </div>
+                    <button onclick="openLeaderboardModal()" class="bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-extrabold text-xs px-3 py-2 rounded-xl border border-indigo-200 active:scale-95 transition flex items-center gap-1">
+                        <span>🏆</span> อันดับห้องเรียน
+                    </button>
+                </div>
+
+                <!-- Transaction Highlights -->
+                <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 mb-3 space-y-2.5">
+                    <div id="summaryBehaviorAlert" class="p-3 rounded-xl text-xs font-semibold bg-blue-50 text-blue-800 border border-blue-200">
+                        <!-- Dynamic behavioral insight -->
+                    </div>
+
+                    <!-- AI Customer Decision & Unsold Stock Breakdown -->
+                    <div id="summaryAiFeedbackBox" class="hidden p-2.5 rounded-xl text-[11px] bg-amber-50/90 text-amber-900 border border-amber-200 space-y-1">
+                        <!-- Dynamic AI Customer reaction & holding cost details -->
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5 text-center">
+                        <div class="bg-amber-50 p-2.5 rounded-xl border border-amber-100">
+                            <div class="text-[11px] text-amber-700 font-semibold">กำไร/ขาดทุนพ่อค้ารอบนี้</div>
+                            <div id="summaryMerchantProfit" class="text-base font-extrabold text-amber-900 mt-0.5">+0 ฿</div>
+                        </div>
+                        <div class="bg-sky-50 p-2.5 rounded-xl border border-sky-100">
+                            <div class="text-[11px] text-sky-700 font-semibold">ลูกค้าซื้อสินค้าได้</div>
+                            <div id="summaryCustomerBought" class="text-base font-extrabold text-sky-900 mt-0.5">0 ชิ้น</div>
+                        </div>
+                    </div>
+
+                    <!-- Unified Sticker Transaction Log -->
+                    <div id="summaryBoughtItemsLog" class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                        <div class="text-[11px] font-bold text-slate-600 mb-1.5">🛍️ รายการสินค้าที่ซื้อขายในรอบนี้:</div>
+                        <div id="summaryBoughtItemsList" class="flex flex-wrap gap-1.5">
+                            <!-- Rendered dynamically with renderProductArt() -->
+                        </div>
+                    </div>
+
+                    <!-- System Money Drain Indicator -->
+                    <div class="flex items-center justify-between bg-slate-100 px-3 py-2 rounded-xl text-xs">
+                        <span class="text-slate-600 font-medium">🏦 เงินถูกดูดออกจากระบบสะสม:</span>
+                        <span id="summarySystemDrain" class="font-bold text-rose-600">0 ฿</span>
+                    </div>
+                </div>
+
+                <!-- Live Economic Chart -->
+                <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <h3 class="text-xs font-bold text-slate-700">📈 แนวโน้มดัชนีราคา & เงินหมุนเวียน</h3>
+                        <span class="text-[10px] text-slate-400">อัปเดตเรียลไทม์</span>
+                    </div>
+                    <div class="h-40 w-full">
+                        <canvas id="roundChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="nextRound()" id="nextRoundBtn" class="mt-3 w-full bg-slate-800 hover:bg-slate-900 text-white font-extrabold py-3.5 rounded-2xl shadow-lg active:scale-[0.98] transition text-sm sm:text-base">
+                ลุยต่อรอบถัดไป ➡️
+            </button>
+        </section>
+
+        <!-- 4. END GAME & ECONOMIC LESSONS SCREEN -->
+        <section id="endGameScreen" class="hidden flex-1 flex flex-col justify-between py-1">
+            <div>
+                <!-- Winner Trophy Banner -->
+                <div class="bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 rounded-3xl p-4 text-white text-center shadow-lg mb-3.5 relative overflow-hidden">
+                    <div class="text-4xl mb-1">🏆</div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-amber-100">สรุปผลการแข่งขันตลาดจำลอง</div>
+                    <h2 id="winnerTitle" class="text-xl sm:text-2xl font-extrabold mt-0.5">ผู้ชนะคือ ฝ่ายพ่อค้า!</h2>
+                    <p id="winnerSubtitle" class="text-xs text-white/90 mt-1">บริหารต้นทุนและตั้งราคาได้ยอดเยี่ยม</p>
+                </div>
+
+                <!-- Classroom Score Ticket (For Students to Screenshot / Submit) -->
+                <div class="bg-slate-900 text-white rounded-2xl p-3.5 mb-3.5 shadow-md border border-slate-700 relative overflow-hidden">
+                    <div class="flex items-center justify-between border-b border-dashed border-slate-700 pb-2 mb-2">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-base">🎟️</span>
+                            <span class="text-xs font-extrabold text-amber-400">CLASSROOM SCORE TICKET</span>
+                        </div>
+                        <span id="ticketRoomCode" class="text-xs font-mono bg-slate-800 px-2 py-0.5 rounded text-emerald-400 font-bold">ROOM: ECON-88</span>
+                    </div>
+                    <div class="flex items-center justify-between text-xs">
+                        <div>
+                            <div class="text-slate-400 text-[10px]">ชื่อผู้เล่น / กลุ่ม</div>
+                            <div id="ticketPlayerName" class="font-extrabold text-sm text-white">นักเรียนตัวแทน</div>
+                            <div id="ticketRoleBadge" class="text-[10px] text-indigo-300 mt-0.5">บทบาท: พ่อค้า</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-slate-400 text-[10px]">อันดับในห้องเรียน</div>
+                            <div id="ticketRankDisplay" class="text-xl font-extrabold text-amber-400">#1 / 8</div>
+                            <button onclick="openLeaderboardModal()" class="text-[10px] underline text-sky-400 font-bold">ดูตารางคะแนนรวม</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Final Scoreboard -->
+                <div class="grid grid-cols-2 gap-2.5 mb-3.5">
+                    <div class="bg-white p-3 rounded-2xl border-2 border-amber-200 shadow-sm">
+                        <div class="flex items-center gap-1 text-amber-800 font-bold text-xs mb-0.5">
+                            <span>🏪</span> ฝ่ายพ่อค้า
+                        </div>
+                        <div id="finalMerchantCash" class="text-base sm:text-lg font-extrabold text-slate-800">1,250 ฿</div>
+                        <div id="finalMerchantNet" class="text-[11px] font-semibold text-emerald-600">กำไรสุทธิ +250 ฿</div>
+                        <div id="finalMerchantPowerScore" class="text-[10px] font-bold text-amber-700 mt-0.5">แต้มกำไร: 250 แต้ม</div>
+                    </div>
+
+                    <div class="bg-white p-3 rounded-2xl border-2 border-sky-200 shadow-sm">
+                        <div class="flex items-center gap-1 text-sky-800 font-bold text-xs mb-0.5">
+                            <span>🛒</span> ฝ่ายลูกค้า
+                        </div>
+                        <div id="finalCustomerScore" class="text-base sm:text-lg font-extrabold text-slate-800">450 คะแนน</div>
+                        <div id="finalCustomerItems" class="text-[11px] font-semibold text-sky-600">เก็บครบ 5/5 ชนิด</div>
+                        <div id="finalCustomerEfficiency" class="text-[10px] font-bold text-indigo-700 mt-0.5">ความคุ้มค่า: +0%</div>
+                    </div>
+                </div>
+
+                <!-- Final Collected Sticker Showcase -->
+                <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 mb-3.5">
+                    <div class="text-xs font-extrabold text-slate-700 mb-2 flex items-center justify-between">
+                        <span>🎒 คอลเลกชันสินค้าที่ลูกค้าสะสมได้ทั้งหมด</span>
+                        <span id="finalCollectionBadge" class="text-[10px] font-bold bg-sky-100 text-sky-700 px-2 py-0.5 rounded-full">0/5 ชนิด</span>
+                    </div>
+                    <div id="finalCollectedGrid" class="grid grid-cols-5 gap-1.5">
+                        <!-- Rendered dynamically with renderProductArt() -->
+                    </div>
+                </div>
+
+                <!-- Final Economic Chart -->
+                <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 mb-3.5">
+                    <h3 class="text-xs font-bold text-slate-700 mb-1.5">📊 กราฟสรุปวงจรเงินเฟ้อ-เงินฝืดตลอด 6 รอบ</h3>
+                    <div class="h-40 w-full">
+                        <canvas id="finalChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Economic Lesson Box -->
+                <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3.5 space-y-2 text-xs text-slate-700 mb-3">
+                    <h3 class="font-extrabold text-indigo-900 text-sm flex items-center gap-1.5">
+                        <span>🎓</span> บทเรียนเศรษฐศาสตร์จากเกมนี้
+                    </h3>
+                    <div class="bg-white/80 p-2.5 rounded-xl">
+                        <strong class="text-rose-600">1. เงินเฟ้อ (Inflation - ของแพงขึ้น):</strong>
+                        <p class="mt-0.5 text-slate-600">เกิดจากต้นทุนการผลิตสูงขึ้น หรือมีเงินในระบบมากเกินไป ทำให้เงิน 1,000 บาทเท่าเดิมซื้อของได้น้อยลง</p>
+                    </div>
+                    <div class="bg-white/80 p-2.5 rounded-xl">
+                        <strong class="text-indigo-600">2. เงินฝืด (Deflation - ราคาลดและการชะลอซื้อ):</strong>
+                        <p class="mt-0.5 text-slate-600">เมื่อราคาสินค้าลดลงต่อเนื่อง ผู้บริโภคจะ <em>"ชะลอการซื้อ"</em> เพื่อรอของถูกกว่าเดิม ส่งผลให้พ่อค้าขายไม่ออกและเศรษฐกิจซบเซา</p>
+                    </div>
+                    <div class="bg-white/80 p-2.5 rounded-xl">
+                        <strong class="text-emerald-700">3. การดูดเงินออกจากระบบ:</strong>
+                        <p class="mt-0.5 text-slate-600">ค่าเช่าแผง ภาษี หรือค่าธรรมเนียม เปรียบเสมือนนโยบายการเงินการคลังที่ช่วยดึงเงินส่วนเกินออกจากระบบ เพื่อรักษาสมดุลราคาไม่ให้เฟ้อจนเกินไป</p>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="resetToSetup()" class="w-full bg-gradient-to-r from-indigo-600 to-blue-600 text-white font-extrabold py-3.5 rounded-2xl shadow-lg active:scale-[0.98] transition text-base">
+                🔄 เล่นใหม่อีกครั้ง
+            </button>
+        </section>
+
+    </main>
+
+    <!-- ==================== EVENT CARD MODAL ==================== -->
+    <div id="eventModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div id="eventCardBox" class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border-2 border-slate-100 text-center animate-card-flip">
+            <div id="modalCategoryBadge" class="inline-block text-xs font-extrabold px-3 py-1 rounded-full mb-3 bg-rose-100 text-rose-700">
+                🔥 การ์ดเหตุการณ์เงินเฟ้อ
+            </div>
+            
+            <div id="modalIcon" class="w-20 h-20 mx-auto bg-slate-100 rounded-3xl flex items-center justify-center text-5xl mb-3 shadow-inner">
+                ⛽
+            </div>
+
+            <h3 id="modalTitle" class="text-xl font-extrabold text-slate-800 mb-2">
+                ราคาน้ำมันพุ่งสูง!
+            </h3>
+
+            <p id="modalDesc" class="text-sm text-slate-600 leading-relaxed mb-4">
+                ค่าขนส่งแพงขึ้น ทำให้ต้นทุนสินค้าของพ่อค้าเพิ่มขึ้น 30% และราคาขายในตลาดปรับตัวสูงขึ้น
+            </p>
+
+            <!-- Effect Pill -->
+            <div id="modalEffectBox" class="bg-slate-50 border border-slate-200 rounded-2xl p-3 mb-5 text-xs font-bold text-slate-700">
+                ผลกระทบ: ต้นทุนสินค้า +30% | สภาวะตลาด: เงินเฟ้อ
+            </div>
+
+            <!-- Optional Choice for Specific Cards (e.g. VIP Card or Fridge Upgrade) -->
+            <div id="modalChoiceButtons" class="hidden grid grid-cols-2 gap-2.5 mb-2">
+                <button onclick="handleEventChoice(false)" class="py-3 px-3 rounded-2xl border-2 border-slate-200 font-bold text-xs text-slate-600 hover:bg-slate-100 active:scale-95 transition">
+                    ไม่ซื้อ (เก็บเงินไว้)
+                </button>
+                <button id="modalAcceptChoiceBtn" onclick="handleEventChoice(true)" class="py-3 px-3 rounded-2xl bg-indigo-600 text-white font-bold text-xs shadow-md active:scale-95 transition">
+                    จ่ายเงินซื้อสิทธิ์
+                </button>
+            </div>
+
+            <button id="modalCloseBtn" onclick="closeEventModal()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-3.5 rounded-2xl shadow-md active:scale-95 transition text-sm">
+                รับทราบ & เริ่มดำเนินการ
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== CLASSROOM LOBBY MODAL (ROOM CODE & NAME) ==================== -->
+    <div id="classroomLobbyModal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-slate-200 animate-pop-in">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">🏫</span>
+                    <div>
+                        <h3 class="font-extrabold text-base text-slate-800">โหมดห้องเรียนเรียลไทม์</h3>
+                        <p class="text-[11px] text-slate-500">เข้าร่วมห้องเรียนเพื่อแข่งขันบนตารางคะแนน</p>
+                    </div>
+                </div>
+                <button onclick="closeClassroomLobby()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold flex items-center justify-center">✕</button>
+            </div>
+
+            <div class="space-y-3 mb-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">ชื่อนักเรียน หรือ ชื่อกลุ่ม</label>
+                    <input type="text" id="playerNameInput" maxlength="18" placeholder="เช่น กลุ่ม 1 / น้องมินท์ ม.4/2" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-indigo-500 focus:outline-none text-sm font-bold text-slate-800">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">รหัสห้องเรียน (Room Code)</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="roomCodeInput" maxlength="10" value="ECON-88" class="flex-1 px-3.5 py-2.5 rounded-xl border-2 border-indigo-200 bg-indigo-50/50 focus:border-indigo-500 focus:outline-none text-sm font-mono font-extrabold text-indigo-900 uppercase">
+                        <button type="button" onclick="generateRandomRoomCode()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 active:scale-95 transition" title="สุ่มรหัสห้องใหม่สำหรับครู">
+                            🎲 สุ่มรหัส
+                        </button>
+                    </div>
+                    <p class="text-[10px] text-slate-400 mt-1">* ครูสามารถสุ่มรหัสห้องใหม่แล้วบอกนักเรียนให้กรอกรหัสเดียวกัน</p>
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <button onclick="joinClassroomRoom()" class="w-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-extrabold py-3 rounded-2xl shadow-md active:scale-95 transition text-sm">
+                    ✅ บันทึก & เข้าร่วมห้องเรียน
+                </button>
+                <button onclick="openProjectorModeFromLobby()" class="w-full bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-extrabold py-2.5 rounded-2xl active:scale-95 transition text-xs flex items-center justify-center gap-1.5">
+                    <span>📽️</span> สำหรับครู: เปิดหน้าจอโปรเจกเตอร์ (Projector View)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== LIVE CLASSROOM LEADERBOARD & PROJECTOR MODAL ==================== -->
+    <div id="leaderboardModal" class="hidden fixed inset-0 z-50 bg-slate-900/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
+        <div id="leaderboardContainer" class="bg-white w-full max-w-md rounded-3xl p-4 sm:p-5 shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col animate-pop-in">
+            
+            <!-- Header -->
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+                        <span class="text-[11px] font-extrabold text-emerald-700 uppercase tracking-wider">LIVE CLASSROOM</span>
+                        <span id="lbRoomCodeBadge" class="text-[11px] font-mono font-extrabold bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-md">ECON-88</span>
+                    </div>
+                    <h3 class="text-lg font-extrabold text-slate-800 mt-0.5">🏆 ตารางคะแนนห้องเรียน</h3>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="toggleProjectorMode()" id="projectorToggleBtn" class="px-2.5 py-1.5 rounded-xl bg-amber-100 text-amber-900 hover:bg-amber-200 text-xs font-extrabold border border-amber-300 transition" title="ขยายเต็มจอสำหรับโปรเจกเตอร์">
+                        📽️ จอครู
+                    </button>
+                    <button onclick="closeLeaderboardModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center">✕</button>
+                </div>
+            </div>
+
+            <!-- Classroom Live Macro Stats Bar -->
+            <div class="grid grid-cols-3 gap-2 mb-3 text-center">
+                <div class="bg-slate-50 p-2 rounded-xl border border-slate-200">
+                    <div class="text-[10px] text-slate-500 font-semibold">ผู้เล่นในห้อง</div>
+                    <div id="lbTotalPlayers" class="text-sm font-extrabold text-slate-800">8 คน</div>
+                </div>
+                <div class="bg-rose-50 p-2 rounded-xl border border-rose-100">
+                    <div class="text-[10px] text-rose-600 font-semibold">ดัชนีราคาห้อง</div>
+                    <div id="lbAvgMarketPrice" class="text-sm font-extrabold text-rose-800">100 ฿</div>
+                </div>
+                <div class="bg-emerald-50 p-2 rounded-xl border border-emerald-100">
+                    <div class="text-[10px] text-emerald-600 font-semibold">สถานะห้อง</div>
+                    <div id="lbRoomStatus" class="text-xs font-extrabold text-emerald-800 mt-0.5">กำลังแข่งขัน</div>
+                </div>
+            </div>
+
+            <!-- Role Filter Tabs -->
+            <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl mb-3 text-xs font-bold">
+                <button onclick="setLeaderboardFilter('all')" id="lbTabAll" class="py-1.5 rounded-lg bg-white text-indigo-700 shadow-sm transition">
+                    ทั้งหมด
+                </button>
+                <button onclick="setLeaderboardFilter('merchant')" id="lbTabMerchant" class="py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">
+                    🏪 พ่อค้ายอดเยี่ยม
+                </button>
+                <button onclick="setLeaderboardFilter('customer')" id="lbTabCustomer" class="py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">
+                    🛒 ลูกค้าจอมวางแผน
+                </button>
+            </div>
+
+            <!-- Leaderboard List -->
+            <div id="leaderboardList" class="flex-1 overflow-y-auto space-y-2 pr-1">
+                <!-- Rendered dynamically -->
+            </div>
+
+            <!-- Projector Chart Section (Visible in Projector Mode) -->
+            <div id="projectorChartSection" class="hidden mt-3 pt-3 border-t border-slate-200">
+                <div class="text-xs font-extrabold text-slate-700 mb-1.5">📊 กราฟดัชนีราคาตลาดรวมของทั้งห้องเรียน (Real-time)</div>
+                <div class="h-36 w-full">
+                    <canvas id="projectorChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Footer Note -->
+            <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                <span>ซิงค์ข้อมูลอัตโนมัติทุกการซื้อขาย</span>
+                <button onclick="simulateLiveClassActivity()" class="text-indigo-600 font-bold hover:underline">🔄 รีเฟรชอันดับ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== PASS DEVICE OVERLAY (FOR PASS & PLAY MODE) ==================== -->
+    <div id="passDeviceModal" class="hidden fixed inset-0 z-40 bg-indigo-900/95 backdrop-blur-md flex items-center justify-center p-5 text-white text-center">
+        <div class="max-w-xs w-full">
+            <div class="text-6xl mb-4 animate-bounce">📱</div>
+            <h3 id="passDeviceTitle" class="text-2xl font-extrabold mb-2">ส่งมือถือให้ "ลูกค้า"</h3>
+            <p id="passDeviceDesc" class="text-indigo-200 text-sm mb-6">
+                พ่อค้าติดป้ายราคาเรียบร้อยแล้ว! ส่งเครื่องให้ฝ่ายลูกค้าเลือกซื้อสินค้าได้เลย
+            </p>
+            <button onclick="closePassDeviceModal()" class="w-full bg-white text-indigo-900 font-extrabold py-4 rounded-2xl shadow-xl active:scale-95 transition text-base">
+                พร้อมแล้ว กดเพื่อเล่นต่อ
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toastMsg" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-800 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300">
+        แจ้งเตือน
+    </div>
+
+    <script>
+        // ==================== WEB AUDIO API SYNTHESIZER (NO EXTERNAL FILES) ====================
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function getAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                const ctx = getAudioContext();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+
+                if (type === 'click') {
+                    // Crisp pop click
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(580, now);
+                    osc.frequency.exponentialRampToValueAtTime(880, now + 0.05);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.06);
+
+                } else if (type === 'card') {
+                    // Card Flip / Whoosh sweep + bright chime
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.exponentialRampToValueAtTime(660, now + 0.18);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.23);
+
+                } else if (type === 'inflation') {
+                    // Rising Price Siren / Alert
+                    [0, 0.14].forEach((offset, idx) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(idx === 0 ? 440 : 554.37, now + offset);
+                        osc.frequency.linearRampToValueAtTime(idx === 0 ? 659.25 : 880, now + offset + 0.12);
+                        gain.gain.setValueAtTime(0.12, now + offset);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.13);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(now + offset);
+                        osc.stop(now + offset + 0.14);
+                    });
+
+                } else if (type === 'deflation') {
+                    // Descending Slowdown Tone
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(493.88, now);
+                    osc.frequency.exponentialRampToValueAtTime(246.94, now + 0.35);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+
+                } else if (type === 'coin') {
+                    // Cash Register / Coin Cha-ching! (B5 -> E6 bell)
+                    const notes = [987.77, 1318.51];
+                    notes.forEach((freq, i) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now + i * 0.08);
+                        gain.gain.setValueAtTime(0.22, now + i * 0.08);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.35);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(now + i * 0.08);
+                        osc.stop(now + i * 0.08 + 0.36);
+                    });
+
+                } else if (type === 'delay') {
+                    // Clock Tick / Pause Chime
+                    [0, 0.15].forEach((offset, i) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(i === 0 ? 523.25 : 392.00, now + offset);
+                        gain.gain.setValueAtTime(0.16, now + offset);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.12);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(now + offset);
+                        osc.stop(now + offset + 0.13);
+                    });
+
+                } else if (type === 'win') {
+                    // Victory Fanfare Arpeggio
+                    const fanfare = [523.25, 659.25, 783.99, 1046.50];
+                    fanfare.forEach((freq, i) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'triangle';
+                        const start = now + i * 0.11;
+                        const dur = i === 3 ? 0.5 : 0.15;
+                        osc.frequency.setValueAtTime(freq, start);
+                        gain.gain.setValueAtTime(0.22, start);
+                        gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(start);
+                        osc.stop(start + dur + 0.02);
+                    });
+                }
+            } catch (e) {
+                // Ignore Web Audio restrictions
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = soundEnabled ? '🔊' : '🔇';
+            const headerBtn = document.getElementById('soundBtn');
+            const setupBtn = document.getElementById('setupSoundBtn');
+            if (headerBtn) headerBtn.innerText = icon;
+            if (setupBtn) setupBtn.innerText = icon;
+            if (soundEnabled) playSound('click');
+            showToast(soundEnabled ? '🔊 เปิดเสียงเอฟเฟกต์แล้ว' : '🔇 ปิดเสียงแล้ว');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toastMsg');
+            toast.innerText = msg;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => toast.classList.add('opacity-0'), 2200);
+        }
+
+        // ==================== UNIFIED POP-MARKET STICKER SVG ARTWORK ====================
+        // Single shared helper used identically across Merchant Pricing, Customer Storefront,
+        // Customer Inventory Collection, Round Summary, and End-Game Showcase.
+        function renderProductArt(id, size = 'md') {
+            const sizeClasses = {
+                xs: 'w-6 h-6',
+                sm: 'w-8 h-8',
+                md: 'w-11 h-11',
+                lg: 'w-14 h-14'
+            };
+            const cls = sizeClasses[size] || sizeClasses.md;
+
+            const svgs = {
+                // 1. ข้าวสารพรีเมียม (Premium Rice Bag - Pop-Market Sticker Style)
+                rice: `<svg viewBox="0 0 80 80" class="${cls} drop-shadow-sm overflow-visible">
+                    <defs>
+                        <linearGradient id="riceGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#fde047"/>
+                            <stop offset="55%" stop-color="#f59e0b"/>
+                            <stop offset="100%" stop-color="#d97706"/>
+                        </linearGradient>
+                    </defs>
+                    <!-- White Sticker Backing -->
+                    <rect x="11" y="13" width="58" height="58" rx="16" fill="#ffffff" stroke="#1e293b" stroke-width="3.5"/>
+                    <!-- Sack Ear Crimps -->
+                    <path d="M22 18 L27 10 L35 16 L40 9 L45 16 L53 10 L58 18 Z" fill="#fbbf24" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+                    <!-- Main Rice Bag Body -->
+                    <rect x="18" y="18" width="44" height="47" rx="11" fill="url(#riceGrad)" stroke="#1e293b" stroke-width="3.2"/>
+                    <!-- Inner Cream Label -->
+                    <rect x="24" y="27" width="32" height="27" rx="7" fill="#fffbeb" stroke="#92400e" stroke-width="2"/>
+                    <!-- Golden Rice Stalk Emblem -->
+                    <path d="M40 49 L40 33" stroke="#d97706" stroke-width="2.5" stroke-linecap="round"/>
+                    <ellipse cx="36" cy="36" rx="3.2" ry="1.8" transform="rotate(-30 36 36)" fill="#f59e0b"/>
+                    <ellipse cx="44" cy="36" rx="3.2" ry="1.8" transform="rotate(30 44 36)" fill="#f59e0b"/>
+                    <ellipse cx="36" cy="42" rx="3.2" ry="1.8" transform="rotate(-30 36 42)" fill="#f59e0b"/>
+                    <ellipse cx="44" cy="42" rx="3.2" ry="1.8" transform="rotate(30 44 42)" fill="#f59e0b"/>
+                    <!-- Glossy Highlight -->
+                    <path d="M23 23 Q30 21 37 22" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" opacity="0.85"/>
+                </svg>`,
+
+                // 2. ผักสดออร์แกนิก (Organic Fresh Veggies - Pop-Market Sticker Style)
+                veg: `<svg viewBox="0 0 80 80" class="${cls} drop-shadow-sm overflow-visible">
+                    <defs>
+                        <linearGradient id="vegGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#86efac"/>
+                            <stop offset="50%" stop-color="#22c55e"/>
+                            <stop offset="100%" stop-color="#15803d"/>
+                        </linearGradient>
+                    </defs>
+                    <!-- White Sticker Backing -->
+                    <circle cx="40" cy="41" r="31" fill="#ffffff" stroke="#1e293b" stroke-width="3.5"/>
+                    <!-- Carrot Peeking Out -->
+                    <path d="M48 24 L61 16 L56 31 Z" fill="#fb923c" stroke="#1e293b" stroke-width="2.8" stroke-linejoin="round"/>
+                    <path d="M58 18 L64 12 M60 20 L66 18" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round"/>
+                    <!-- Crisp Fresh Cabbage / Greens -->
+                    <circle cx="38" cy="44" r="21" fill="url(#vegGrad)" stroke="#1e293b" stroke-width="3.2"/>
+                    <path d="M23 39 Q38 25 53 39" fill="#bbf7d0" stroke="#15803d" stroke-width="2.5" stroke-linecap="round"/>
+                    <path d="M26 48 Q38 38 50 48" fill="none" stroke="#14532d" stroke-width="2.2" stroke-linecap="round"/>
+                    <!-- Cute Sparkle & Gloss -->
+                    <circle cx="29" cy="34" r="2.8" fill="#ffffff" opacity="0.9"/>
+                    <path d="M18 22 L20 17 L22 22 L27 24 L22 26 L20 31 L18 26 L13 24 Z" fill="#fde047" stroke="#1e293b" stroke-width="1.5"/>
+                </svg>`,
+
+                // 3. เนื้อสัตว์เกรดเอ (Prime Steak / Meat - Pop-Market Sticker Style)
+                meat: `<svg viewBox="0 0 80 80" class="${cls} drop-shadow-sm overflow-visible">
+                    <defs>
+                        <linearGradient id="meatGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#fda4af"/>
+                            <stop offset="45%" stop-color="#f43f5e"/>
+                            <stop offset="100%" stop-color="#be123c"/>
+                        </linearGradient>
+                    </defs>
+                    <!-- White Sticker Backing -->
+                    <rect x="10" y="14" width="60" height="54" rx="18" fill="#ffffff" stroke="#1e293b" stroke-width="3.5"/>
+                    <!-- Steak Cut Shape -->
+                    <path d="M17 41 C16 23, 52 19, 61 34 C68 46, 56 61, 37 60 C23 59, 17 51, 17 41 Z" fill="url(#meatGrad)" stroke="#1e293b" stroke-width="3.2"/>
+                    <!-- Inner Meat Face -->
+                    <path d="M22 39 C22 27, 49 24, 56 35 C61 44, 51 54, 37 53 C26 52, 22 46, 22 39 Z" fill="#fb7185"/>
+                    <!-- Marbling & Bone -->
+                    <circle cx="46" cy="37" r="6.5" fill="#fff1f2" stroke="#1e293b" stroke-width="2.6"/>
+                    <circle cx="46" cy="37" r="2.2" fill="#fda4af"/>
+                    <path d="M27 36 Q33 33 36 38" fill="none" stroke="#ffe4e6" stroke-width="2.8" stroke-linecap="round"/>
+                    <path d="M27 45 Q34 43 38 47" fill="none" stroke="#ffe4e6" stroke-width="2.5" stroke-linecap="round"/>
+                    <!-- Glossy Shine -->
+                    <ellipse cx="31" cy="28" rx="4.5" ry="2" transform="rotate(-15 31 28)" fill="#ffffff" opacity="0.85"/>
+                </svg>`,
+
+                // 4. เครื่องดื่มชานม/โซดา (Bubble Tea & Soda - Pop-Market Sticker Style)
+                drink: `<svg viewBox="0 0 80 80" class="${cls} drop-shadow-sm overflow-visible">
+                    <defs>
+                        <linearGradient id="drinkGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#7dd3fc"/>
+                            <stop offset="50%" stop-color="#0ea5e9"/>
+                            <stop offset="100%" stop-color="#2563eb"/>
+                        </linearGradient>
+                    </defs>
+                    <!-- White Sticker Backing -->
+                    <rect x="14" y="9" width="52" height="63" rx="16" fill="#ffffff" stroke="#1e293b" stroke-width="3.5"/>
+                    <!-- Jumbo Boba Straw -->
+                    <path d="M44 26 L53 11 L60 14 L50 28 Z" fill="#f43f5e" stroke="#1e293b" stroke-width="2.8" stroke-linejoin="round"/>
+                    <!-- Cup Body -->
+                    <path d="M23 28 L57 28 L52 64 C51.5 66.5, 49.5 68, 47 68 L33 68 C30.5 68, 28.5 66.5, 28 64 Z" fill="url(#drinkGrad)" stroke="#1e293b" stroke-width="3.2" stroke-linejoin="round"/>
+                    <!-- Dome Lid -->
+                    <path d="M21 28 C21 19, 59 19, 59 28 Z" fill="#e0f2fe" stroke="#1e293b" stroke-width="3"/>
+                    <!-- Cream Foam Wave -->
+                    <path d="M24 36 Q32 41 40 36 Q48 31 56 36 L55 29 L25 29 Z" fill="#ffffff" opacity="0.92"/>
+                    <!-- Tapioca / Ice Pearls -->
+                    <circle cx="33" cy="59" r="3.2" fill="#1e293b"/>
+                    <circle cx="41" cy="61" r="3.2" fill="#1e293b"/>
+                    <circle cx="47" cy="57" r="3.2" fill="#1e293b"/>
+                    <!-- Glossy Cup Reflection -->
+                    <path d="M28 34 L30 52" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+                </svg>`,
+
+                // 5. ของใช้จำเป็น (Daily Essentials Pack - Pop-Market Sticker Style)
+                goods: `<svg viewBox="0 0 80 80" class="${cls} drop-shadow-sm overflow-visible">
+                    <defs>
+                        <linearGradient id="goodsGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#e879f9"/>
+                            <stop offset="50%" stop-color="#a855f7"/>
+                            <stop offset="100%" stop-color="#6d28d9"/>
+                        </linearGradient>
+                    </defs>
+                    <!-- White Sticker Backing -->
+                    <rect x="13" y="10" width="54" height="61" rx="16" fill="#ffffff" stroke="#1e293b" stroke-width="3.5"/>
+                    <!-- Pump Dispenser Nozzle -->
+                    <path d="M35 22 L35 15 L48 15 L52 18" fill="none" stroke="#1e293b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <rect x="33" y="20" width="14" height="6" rx="2" fill="#facc15" stroke="#1e293b" stroke-width="2.5"/>
+                    <!-- Essential Bottle Body -->
+                    <rect x="22" y="26" width="36" height="40" rx="11" fill="url(#goodsGrad)" stroke="#1e293b" stroke-width="3.2"/>
+                    <!-- Clean Label Badge -->
+                    <rect x="28" y="36" width="24" height="20" rx="6" fill="#faf5ff" stroke="#581c87" stroke-width="2"/>
+                    <!-- Cross / Star Care Icon -->
+                    <path d="M40 41 L40 51 M35 46 L45 46" stroke="#9333ea" stroke-width="3.2" stroke-linecap="round"/>
+                    <!-- Foam Bubble & Gloss -->
+                    <circle cx="59" cy="26" r="4.5" fill="#bae6fd" stroke="#1e293b" stroke-width="2"/>
+                    <path d="M27 31 L27 42" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" opacity="0.85"/>
+                </svg>`
+            };
+
+            return svgs[id] || '';
+        }
+
+        // ==================== GAME DATA & CONFIGURATION ====================
+        const PRODUCTS = [
+            { id: 'rice', name: 'ข้าวสารพรีเมียม', baseCost: 60, normalPrice: 100, inflationPrice: 140, deflationPrice: 75, points: 60 },
+            { id: 'veg', name: 'ผักสดออร์แกนิก', baseCost: 40, normalPrice: 70, inflationPrice: 100, deflationPrice: 50, points: 45 },
+            { id: 'meat', name: 'เนื้อสัตว์เกรดเอ', baseCost: 90, normalPrice: 150, inflationPrice: 210, deflationPrice: 110, points: 90 },
+            { id: 'drink', name: 'เครื่องดื่มชานม', baseCost: 30, normalPrice: 50, inflationPrice: 75, deflationPrice: 35, points: 35 },
+            { id: 'goods', name: 'ของใช้จำเป็น', baseCost: 50, normalPrice: 90, inflationPrice: 125, deflationPrice: 65, points: 55 }
+        ];
+
+        const EVENT_CARDS = [
+            // 1. INFLATION CARDS (7 Events)
+            {
+                id: 'inf_oil',
+                type: 'inflation',
+                badge: '🔥 การ์ดเงินเฟ้อ (ต้นทุนพุ่ง)',
+                icon: '⛽',
+                title: 'ราคาน้ำมันพุ่งสูง!',
+                desc: 'ค่าขนส่งแพงขึ้น ทำให้ต้นทุนสินค้าของพ่อค้าเพิ่มขึ้น 30% และราคาในตลาดปรับตัวสูงขึ้น',
+                effectText: 'ผลกระทบ: ต้นทุนสินค้า +30% | สภาวะ: เงินเฟ้อ',
+                costMultiplier: 1.3,
+                priceMultiplier: 1.35,
+                foodOnlyBoost: false
+            },
+            {
+                id: 'inf_stimulus',
+                type: 'inflation',
+                badge: '🔥 การ์ดเงินเฟ้อ (เงินล้นตลาด)',
+                icon: '💸',
+                title: 'แจกเงินกระตุ้นเศรษฐกิจ!',
+                desc: 'รัฐอัดฉีดเงินสดให้ลูกค้าเพิ่มทันที 300 บาท กำลังซื้อพุ่งสูงทำให้พ่อค้าปรับราคาขายแพงขึ้น',
+                effectText: 'ผลกระทบ: ลูกค้าได้เงิน +300 ฿ | ราคาตลาดพุ่งสูง',
+                costMultiplier: 1.15,
+                priceMultiplier: 1.3,
+                customerCashDelta: 300
+            },
+            {
+                id: 'inf_drought',
+                type: 'inflation',
+                badge: '🔥 การ์ดเงินเฟ้อ (ของขาดตลาด)',
+                icon: '☀️',
+                title: 'ภัยแล้งผลผลิตอาหารขาดตลาด!',
+                desc: 'สินค้าหมวดอาหาร (ข้าวสาร, ผักสด, เนื้อสัตว์) มีจำกัด ต้นทุนและราคาพุ่งขึ้น 40%',
+                effectText: 'ผลกระทบ: ต้นทุนและราคาหมวดอาหาร +40%',
+                costMultiplier: 1.25,
+                priceMultiplier: 1.4,
+                foodOnlyBoost: true
+            },
+            {
+                id: 'inf_wage',
+                type: 'inflation',
+                badge: '🔥 การ์ดเงินเฟ้อ (ต้นทุนค่าแรง)',
+                icon: '👷',
+                title: 'ปรับขึ้นค่าแรงขั้นต่ำ!',
+                desc: 'ต้นทุนการผลิตและบริการสูงขึ้น พ่อค้าต้องปรับราคาสินค้าขึ้นเพื่อรักษากำไร',
+                effectText: 'ผลกระทบ: ต้นทุนสินค้า +25% | สภาวะ: เงินเฟ้อ',
+                costMultiplier: 1.25,
+                priceMultiplier: 1.3
+            },
+            {
+                id: 'inf_festival',
+                type: 'inflation',
+                badge: '🔥 การ์ดเงินเฟ้อ (เทศกาลจับจ่าย)',
+                icon: '🎉',
+                title: 'เทศกาลวันหยุดยาว คนแห่ซื้อของ!',
+                desc: 'ความต้องการซื้อพุ่งสูงกระทันหัน พ่อค้าได้โบนัสยอดขาย +150 บาท แต่ราคาสินค้าทุกชนิดแพงขึ้น 25%',
+                effectText: 'ผลกระทบ: พ่อค้าได้เงิน +150 ฿ | ราคาตลาด +25%',
+                costMultiplier: 1.15,
+                priceMultiplier: 1.25,
+                merchantCashDelta: 150
+            },
+            {
+                id: 'inf_import_tax',
+                type: 'inflation',
+                badge: '🔥 การ์ดเงินเฟ้อ (วัตถุดิบนำเข้า)',
+                icon: '🚢',
+                title: 'ค่าเงินอ่อนตัว วัตถุดิบนำเข้าแพง!',
+                desc: 'ปุ๋ย บรรจุภัณฑ์ และวัตถุดิบนำเข้าปรับราคาสูงขึ้น ส่งผลให้ต้นทุนสินค้าเพิ่มขึ้น 35%',
+                effectText: 'ผลกระทบ: ต้นทุนสินค้า +35% | ราคาตลาด +30%',
+                costMultiplier: 1.35,
+                priceMultiplier: 1.3
+            },
+            {
+                id: 'inf_flood',
+                type: 'inflation',
+                badge: '🔥 การ์ดเงินเฟ้อ (เส้นทางขนส่งขาด)',
+                icon: '🌊',
+                title: 'น้ำท่วมเส้นทางขนส่งหลัก!',
+                desc: 'รถบรรทุกต้องอ้อมเส้นทางไกลขึ้น สินค้าเข้าตลาดน้อยลง ราคาขายในตลาดดีดตัวขึ้น 35%',
+                effectText: 'ผลกระทบ: ต้นทุน +20% | ราคาตลาด +35%',
+                costMultiplier: 1.2,
+                priceMultiplier: 1.35
+            },
+
+            // 2. DEFLATION CARDS (7 Events)
+            {
+                id: 'def_rumor',
+                type: 'deflation',
+                badge: '❄️ การ์ดเงินฝืด (ชะลอการซื้อ)',
+                icon: '📉',
+                title: 'ข่าวลือราคาสินค้าเตรียมลดอีก!',
+                desc: 'ราคาสินค้าลดลง 25% และลูกค้าคาดว่ารอบหน้าจะถูกกว่านี้อีก จึงสามารถกดปุ่ม "ชะลอการซื้อ" เพื่อรอได้!',
+                effectText: 'ผลกระทบ: ราคาลด 25% | ปลดล็อกปุ่มชะลอการซื้อ',
+                costMultiplier: 0.9,
+                priceMultiplier: 0.75,
+                allowDelay: true
+            },
+            {
+                id: 'def_oversupply',
+                type: 'deflation',
+                badge: '❄️ การ์ดเงินฝืด (สินค้าล้นตลาด)',
+                icon: '📦',
+                title: 'สินค้าล้นตลาด!',
+                desc: 'ผลผลิตออกมาพร้อมกันมากเกินไป ราคาสินค้าลดลง 30% ลูกค้าสามารถรอซื้อรอบถัดไปได้',
+                effectText: 'ผลกระทบ: ราคาตลาดลดลง 30% | ยอดขายชะลอตัว',
+                costMultiplier: 0.85,
+                priceMultiplier: 0.7,
+                allowDelay: true
+            },
+            {
+                id: 'def_hoard',
+                type: 'deflation',
+                badge: '❄️ การ์ดเงินฝืด (คนแห่เก็บเงินสด)',
+                icon: '🏦',
+                title: 'คนกังวลอนาคต แห่เก็บเงินสด!',
+                desc: 'ผู้บริโภครัดเข็มขัดสุดขีด ลูกค้าซื้อสินค้าได้สูงสุดเพียง 1 ชิ้นในรอบนี้ หรือเลือกชะลอการซื้อได้',
+                effectText: 'ผลกระทบ: ลูกค้าซื้อได้สูงสุด 1 ชิ้น | ราคาลด 20%',
+                costMultiplier: 0.9,
+                priceMultiplier: 0.8,
+                maxBuyLimit: 1,
+                allowDelay: true
+            },
+            {
+                id: 'def_clearance',
+                type: 'deflation',
+                badge: '❄️ การ์ดเงินฝืด (ลดล้างสต็อก)',
+                icon: '🏷️',
+                title: 'ห้างใหญ่จัดโปรลดล้างสต็อก!',
+                desc: 'ตลาดแข่งขันตัดราคาดุเดือด ราคาสินค้าลดลง 35% แต่ลูกค้าส่วนใหญ่ลังเลรอโปรรอบหน้า',
+                effectText: 'ผลกระทบ: ราคาตลาดลด 35% | ปลดล็อกปุ่มชะลอการซื้อ',
+                costMultiplier: 0.8,
+                priceMultiplier: 0.65,
+                allowDelay: true
+            },
+            {
+                id: 'def_harvest',
+                type: 'deflation',
+                badge: '❄️ การ์ดเงินฝืด (ผลผลิตล้นสวน)',
+                icon: '🌾',
+                title: 'ฤดูเก็บเกี่ยวผลผลิตออกพร้อมกัน!',
+                desc: 'สินค้าหมวดอาหารราคาดิ่งลงถึง 40% ลูกค้าสามารถเลือกชะลอการซื้อหรือช้อนซื้อของถูกได้',
+                effectText: 'ผลกระทบ: หมวดอาหารราคาลด 40% | ชะลอซื้อได้',
+                costMultiplier: 0.75,
+                priceMultiplier: 0.6,
+                foodOnlyBoost: true,
+                allowDelay: true
+            },
+            {
+                id: 'def_tech',
+                type: 'deflation',
+                badge: '❄️ การ์ดเงินฝืด (ต้นทุนผลิตลด)',
+                icon: '🤖',
+                title: 'เทคโนโลยีใหม่ลดต้นทุนผลิต!',
+                desc: 'เครื่องจักรใหม่ผลิตสินค้าได้เร็วขึ้น ต้นทุนลดลง 30% และราคาขายลดลง 25% ทำให้คนรอราคาต่ำสุด',
+                effectText: 'ผลกระทบ: ต้นทุน -30% | ราคาขาย -25% | ชะลอซื้อได้',
+                costMultiplier: 0.7,
+                priceMultiplier: 0.75,
+                allowDelay: true
+            },
+            {
+                id: 'def_recession',
+                type: 'deflation',
+                badge: '❄️ การ์ดเงินฝืด (เศรษฐกิจชะลอ)',
+                icon: '🐌',
+                title: 'เศรษฐกิจซบเซา กำลังซื้อหดตัว!',
+                desc: 'ผู้คนลดการใช้จ่าย ลูกค้าซื้อได้ไม่เกิน 2 ชิ้นในรอบนี้ และสามารถเลือกชะลอการซื้อได้',
+                effectText: 'ผลกระทบ: ซื้อได้สูงสุด 2 ชิ้น | ราคาลด 20%',
+                costMultiplier: 0.85,
+                priceMultiplier: 0.8,
+                maxBuyLimit: 2,
+                allowDelay: true
+            },
+
+            // 3. SYSTEM LIQUIDITY DRAIN & POLICY CARDS (7 Events)
+            {
+                id: 'sys_rent',
+                type: 'system',
+                badge: '⚖️ ดูดเงินออกจากระบบ (ค่าเช่า)',
+                icon: '🧾',
+                title: 'เทศบาลปรับขึ้นค่าเช่าแผง!',
+                desc: 'เพื่อควบคุมปริมาณเงินในตลาด พ่อค้าต้องจ่ายค่าเช่าแผงเข้าสู่ระบบ 200 บาทในรอบนี้',
+                effectText: 'ผลกระทบ: หักเงินพ่อค้า -200 ฿ เข้าระบบ',
+                costMultiplier: 1.0,
+                priceMultiplier: 1.0,
+                merchantCashDelta: -200
+            },
+            {
+                id: 'sys_tax',
+                type: 'system',
+                badge: '⚖️ ดูดเงินออกจากระบบ (ภาษีตลาด)',
+                icon: '🏛️',
+                title: 'เก็บค่าธรรมเนียมบำรุงตลาด!',
+                desc: 'ดึงสภาพคล่องส่วนเกินออกจากตลาด ทั้งพ่อค้าและลูกค้าจ่ายค่าธรรมเนียมเข้าระบบฝ่ายละ 100 บาท',
+                effectText: 'ผลกระทบ: พ่อค้า -100 ฿ | ลูกค้า -100 ฿ เข้าระบบ',
+                costMultiplier: 1.0,
+                priceMultiplier: 1.0,
+                merchantCashDelta: -100,
+                customerCashDelta: -100
+            },
+            {
+                id: 'sys_vip',
+                type: 'system',
+                badge: '⚖️ ดูดเงินออกจากระบบ (ไอเทมพิเศษ)',
+                icon: '👑',
+                title: 'เปิดขายบัตรสมาชิก VIP ตลาด!',
+                desc: 'ลูกค้าสามารถจ่ายเงิน 150 บาทเข้าระบบ เพื่อรับส่วนลดสินค้า 20% ตลอดเกมที่เหลือ!',
+                effectText: 'ทางเลือกลูกค้า: จ่าย 150 ฿ เข้าระบบเพื่อรับส่วนลด 20%',
+                costMultiplier: 1.0,
+                priceMultiplier: 1.0,
+                choiceType: 'vip',
+                choiceCost: 150
+            },
+            {
+                id: 'sys_fridge',
+                type: 'system',
+                badge: '⚖️ ดูดเงินออกจากระบบ (อัปเกรดร้าน)',
+                icon: '❄️',
+                title: 'โครงการตู้แช่ประหยัดต้นทุน!',
+                desc: 'พ่อค้าสามารถจ่ายเงิน 250 บาทเข้าระบบ เพื่อลดต้นทุนสินค้าลง 20% ตลอดเกมที่เหลือ!',
+                effectText: 'ทางเลือกพ่อค้า: จ่าย 250 ฿ เข้าระบบเพื่อลดต้นทุน 20%',
+                costMultiplier: 1.0,
+                priceMultiplier: 1.0,
+                choiceType: 'fridge',
+                choiceCost: 250
+            },
+            {
+                id: 'sys_interest',
+                type: 'system',
+                badge: '⚖️ ดูดเงินออกจากระบบ (ดอกเบี้ยขึ้น)',
+                icon: '📈',
+                title: 'ธนาคารกลางปรับขึ้นดอกเบี้ยนโยบาย!',
+                desc: 'จูงใจให้คนนำเงินไปฝากธนาคาร ดึงเงินออกจากทั้งสองฝ่ายเข้าสู่ระบบฝ่ายละ 150 บาท',
+                effectText: 'ผลกระทบ: พ่อค้า -150 ฿ | ลูกค้า -150 ฿ เข้าระบบ',
+                costMultiplier: 0.95,
+                priceMultiplier: 0.95,
+                merchantCashDelta: -150,
+                customerCashDelta: -150
+            },
+            {
+                id: 'sys_license',
+                type: 'system',
+                badge: '⚖️ ดูดเงินออกจากระบบ (ใบอนุญาต)',
+                icon: '📜',
+                title: 'ต่ออายุใบอนุญาตสุขาภิบาลร้านค้า!',
+                desc: 'พ่อค้าต้องชำระค่าตรวจมาตรฐานความสะอาดเข้าระบบ 150 บาท แต่ช่วยสร้างความมั่นใจให้ตลาด',
+                effectText: 'ผลกระทบ: หักเงินพ่อค้า -150 ฿ เข้าระบบ',
+                costMultiplier: 1.0,
+                priceMultiplier: 1.05,
+                merchantCashDelta: -150
+            },
+            {
+                id: 'sys_parking',
+                type: 'system',
+                badge: '⚖️ ดูดเงินออกจากระบบ (ค่าจอดรถ)',
+                icon: '🅿️',
+                title: 'เก็บค่าบริการลานจอดรถและทางเข้าตลาด!',
+                desc: 'ลูกค้าต้องจ่ายค่าบริการพื้นที่เข้าสู่ระบบ 120 บาท เพื่อลดความแออัดในตลาด',
+                effectText: 'ผลกระทบ: หักเงินลูกค้า -120 ฿ เข้าระบบ',
+                costMultiplier: 1.0,
+                priceMultiplier: 1.0,
+                customerCashDelta: -120
+            }
+        ];
+
+        // ==================== GAME STATE ====================
+        let state = {
+            mode: 'ai',           // 'ai', 'pass', 'classroom'
+            userRole: 'merchant', // 'merchant' or 'customer'
+            playerName: 'นักเรียนตัวแทน',
+            roomCode: 'ECON-88',
+            inClassroom: false,
+            round: 1,
+            maxRounds: 6,
+            merchantCash: 1000,
+            customerCash: 1000,
+            systemDrained: 0,
+            hasFridgeUpgrade: false,
+            hasVipCard: false,
+            collectedItems: {},
+            totalCustomerSpent: 0,
+            totalNormalValueBought: 0,
+            customerScore: 0,
+            usedEventIds: [],
+            
+            currentEvent: null,
+            economyState: 'normal',
+            priceTierChoices: {},
+            activePrices: {},
+            activeCosts: {},
+            cart: [],
+            
+            history: {
+                rounds: [],
+                priceIndex: [],
+                totalMarketMoney: [],
+                merchantProfit: []
+            }
+        };
+
+        let roundChartInstance = null;
+        let finalChartInstance = null;
+        let projectorChartInstance = null;
+
+        // ==================== CLASSROOM REAL-TIME LEADERBOARD ENGINE ====================
+        // Uses BroadcastChannel so multiple tabs/windows on the same browser sync in real-time,
+        // plus simulated classroom peers so students always have a lively classroom competition!
+        const classChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('market_tycoon_classroom_v1') : null;
+        let leaderboardFilter = 'all';
+        let isProjectorMode = false;
+
+        let classroomPeers = [
+            { id: 'peer_1', name: 'กลุ่ม 1 สายปั่นราคา', role: 'merchant', round: 1, cash: 1000, score: 250, isYou: false },
+            { id: 'peer_2', name: 'ทีมเจ๊ไฝตลาดแตก', role: 'merchant', round: 1, cash: 1000, score: 250, isYou: false },
+            { id: 'peer_3', name: 'แก๊งนักช้อปสายตุน', role: 'customer', round: 1, cash: 1000, score: 100, isYou: false },
+            { id: 'peer_4', name: 'ม.4/1 เศรษฐีใหม่', role: 'merchant', round: 1, cash: 1000, score: 250, isYou: false },
+            { id: 'peer_5', name: 'ทีมรอของถูก (เงินฝืด)', role: 'customer', round: 1, cash: 1000, score: 100, isYou: false },
+            { id: 'peer_6', name: 'พ่อค้าหน้าเลือด 99', role: 'merchant', round: 1, cash: 1000, score: 250, isYou: false },
+            { id: 'peer_7', name: 'แม่บ้านสายประหยัด', role: 'customer', round: 1, cash: 1000, score: 100, isYou: false }
+        ];
+
+        if (classChannel) {
+            classChannel.onmessage = (event) => {
+                const msg = event.data;
+                if (!msg || msg.roomCode !== state.roomCode) return;
+                if (msg.type === 'SCORE_UPDATE' && msg.player) {
+                    upsertPeer(msg.player);
+                    if (!document.getElementById('leaderboardModal').classList.contains('hidden')) {
+                        renderLeaderboard();
+                    }
+                }
+            };
+        }
+
+        function upsertPeer(playerData) {
+            const idx = classroomPeers.findIndex(p => p.id === playerData.id);
+            if (idx > -1) {
+                classroomPeers[idx] = { ...classroomPeers[idx], ...playerData, isYou: false };
+            } else {
+                classroomPeers.push({ ...playerData, isYou: false });
+            }
+        }
+
+        function getMyNormalizedRankScore() {
+            if (state.userRole === 'merchant') {
+                const net = state.merchantCash - 1000;
+                return Math.max(0, 250 + net);
+            } else {
+                return calculateCustomerScore();
+            }
+        }
+
+        function broadcastMyClassroomProgress() {
+            const myEntry = {
+                id: 'local_player_' + state.playerName,
+                name: state.playerName || 'นักเรียนตัวแทน',
+                role: state.userRole,
+                round: state.round,
+                cash: state.userRole === 'merchant' ? state.merchantCash : state.customerCash,
+                score: getMyNormalizedRankScore(),
+                avgPrice: state.history.priceIndex[state.history.priceIndex.length - 1] || 100
+            };
+
+            // Simulate classmates progressing along rounds so live leaderboard feels alive
+            simulateLiveClassActivity(false);
+
+            if (classChannel) {
+                classChannel.postMessage({
+                    type: 'SCORE_UPDATE',
+                    roomCode: state.roomCode,
+                    player: myEntry
+                });
+            }
+        }
+
+        function simulateLiveClassActivity(triggerRender = true) {
+            classroomPeers.forEach((peer, idx) => {
+                if (peer.id.startsWith('peer_')) {
+                    const targetRound = Math.min(state.maxRounds, Math.max(peer.round, state.round));
+                    if (peer.round < targetRound || triggerRender) {
+                        peer.round = targetRound;
+                        if (peer.role === 'merchant') {
+                            const delta = Math.round((Math.random() * 140) - 40);
+                            peer.cash = Math.max(450, peer.cash + delta);
+                            peer.score = Math.max(50, 250 + (peer.cash - 1000));
+                        } else {
+                            const gain = Math.round(55 + Math.random() * 65);
+                            peer.score += gain;
+                            peer.cash = Math.max(120, peer.cash - Math.round(80 + Math.random() * 90));
+                        }
+                    }
+                }
+            });
+            if (triggerRender) {
+                playSound('click');
+                renderLeaderboard();
+                showToast('อัปเดตตารางคะแนนห้องเรียนแล้ว!');
+            }
+        }
+
+        function getCombinedLeaderboard() {
+            const me = {
+                id: 'me',
+                name: state.playerName || 'คุณ (นักเรียน)',
+                role: state.userRole,
+                round: state.round,
+                cash: state.userRole === 'merchant' ? state.merchantCash : state.customerCash,
+                score: getMyNormalizedRankScore(),
+                isYou: true
+            };
+
+            let all = [me, ...classroomPeers];
+            if (leaderboardFilter !== 'all') {
+                all = all.filter(p => p.role === leaderboardFilter);
+            }
+            all.sort((a, b) => b.score - a.score);
+            return all;
+        }
+
+        function openClassroomLobby() {
+            playSound('click');
+            document.getElementById('playerNameInput').value = state.playerName;
+            document.getElementById('roomCodeInput').value = state.roomCode;
+            document.getElementById('classroomLobbyModal').classList.remove('hidden');
+        }
+
+        function closeClassroomLobby() {
+            playSound('click');
+            document.getElementById('classroomLobbyModal').classList.add('hidden');
+        }
+
+        function generateRandomRoomCode() {
+            playSound('click');
+            const num = Math.floor(10 + Math.random() * 89);
+            document.getElementById('roomCodeInput').value = `ECON-${num}`;
+        }
+
+        function joinClassroomRoom() {
+            playSound('coin');
+            const nameVal = document.getElementById('playerNameInput').value.trim();
+            const codeVal = document.getElementById('roomCodeInput').value.trim().toUpperCase();
+
+            state.playerName = nameVal || 'นักเรียนตัวแทน';
+            state.roomCode = codeVal || 'ECON-88';
+            state.inClassroom = true;
+
+            selectMode('classroom');
+
+            document.getElementById('setupRoomBadge').classList.remove('hidden');
+            document.getElementById('setupRoomCodeText').innerText = state.roomCode;
+            document.getElementById('setupPlayerNameText').innerText = state.playerName;
+            document.getElementById('liveDotIndicator').classList.remove('hidden');
+
+            closeClassroomLobby();
+            showToast(`เข้าร่วมห้อง ${state.roomCode} สำเร็จ!`);
+        }
+
+        function openProjectorModeFromLobby() {
+            const codeVal = document.getElementById('roomCodeInput').value.trim().toUpperCase();
+            state.roomCode = codeVal || 'ECON-88';
+            state.inClassroom = true;
+            closeClassroomLobby();
+            isProjectorMode = true;
+            openLeaderboardModal();
+        }
+
+        function openLeaderboardModal() {
+            playSound('click');
+            document.getElementById('lbRoomCodeBadge').innerText = state.roomCode;
+            applyProjectorLayout();
+            renderLeaderboard();
+            document.getElementById('leaderboardModal').classList.remove('hidden');
+        }
+
+        function closeLeaderboardModal() {
+            playSound('click');
+            document.getElementById('leaderboardModal').classList.add('hidden');
+        }
+
+        function toggleProjectorMode() {
+            playSound('click');
+            isProjectorMode = !isProjectorMode;
+            applyProjectorLayout();
+            renderLeaderboard();
+        }
+
+        function applyProjectorLayout() {
+            const container = document.getElementById('leaderboardContainer');
+            const chartSec = document.getElementById('projectorChartSection');
+            const toggleBtn = document.getElementById('projectorToggleBtn');
+
+            if (isProjectorMode) {
+                container.className = 'bg-white w-full max-w-3xl rounded-3xl p-5 sm:p-6 shadow-2xl border-2 border-indigo-200 max-h-[94vh] flex flex-col animate-pop-in';
+                chartSec.classList.remove('hidden');
+                toggleBtn.innerText = '📱 ย่อจอมือถือ';
+                setTimeout(() => {
+                    renderChart('projectorChart', projectorChartInstance, (inst) => projectorChartInstance = inst);
+                }, 50);
+            } else {
+                container.className = 'bg-white w-full max-w-md rounded-3xl p-4 sm:p-5 shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col animate-pop-in';
+                chartSec.classList.add('hidden');
+                toggleBtn.innerText = '📽️ จอครู';
+            }
+        }
+
+        function setLeaderboardFilter(filter) {
+            playSound('click');
+            leaderboardFilter = filter;
+            ['All', 'Merchant', 'Customer'].forEach(t => {
+                const btn = document.getElementById('lbTab' + t);
+                const isActive = filter === t.toLowerCase();
+                btn.className = isActive
+                    ? 'py-1.5 rounded-lg bg-white text-indigo-700 shadow-sm transition'
+                    : 'py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+            });
+            renderLeaderboard();
+        }
+
+        function renderLeaderboard() {
+            const list = getCombinedLeaderboard();
+            document.getElementById('lbTotalPlayers').innerText = `${classroomPeers.length + 1} คน`;
+            const currentAvgPrice = state.history.priceIndex[state.history.priceIndex.length - 1] || 100;
+            document.getElementById('lbAvgMarketPrice').innerText = `${currentAvgPrice} ฿`;
+
+            const container = document.getElementById('leaderboardList');
+            container.innerHTML = list.map((player, index) => {
+                const rank = index + 1;
+                let medal = `<span class="w-6 text-center font-extrabold text-slate-400 text-xs">#${rank}</span>`;
+                if (rank === 1) medal = `<span class="w-6 text-center text-base">🥇</span>`;
+                else if (rank === 2) medal = `<span class="w-6 text-center text-base">🥈</span>`;
+                else if (rank === 3) medal = `<span class="w-6 text-center text-base">🥉</span>`;
+
+                const roleBadge = player.role === 'merchant'
+                    ? `<span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold">🏪 พ่อค้า</span>`
+                    : `<span class="text-[10px] bg-sky-100 text-sky-800 px-1.5 py-0.5 rounded font-bold">🛒 ลูกค้า</span>`;
+
+                const rowStyle = player.isYou
+                    ? 'bg-indigo-50 border-2 border-indigo-500 shadow-sm'
+                    : 'bg-slate-50/80 border border-slate-200';
+
+                return `
+                <div class="flex items-center justify-between p-2.5 rounded-2xl ${rowStyle}">
+                    <div class="flex items-center gap-2 min-w-0">
+                        ${medal}
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <span class="font-extrabold text-xs sm:text-sm text-slate-800 truncate">${player.name}</span>
+                                ${player.isYou ? '<span class="text-[9px] bg-indigo-600 text-white px-1.5 py-0.5 rounded-full font-bold">คุณ</span>' : ''}
+                            </div>
+                            <div class="flex items-center gap-1.5 mt-0.5">
+                                ${roleBadge}
+                                <span class="text-[10px] text-slate-500">รอบ ${player.round}/${state.maxRounds}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <div class="font-extrabold text-sm text-indigo-900">${player.score.toLocaleString()} แต้ม</div>
+                        <div class="text-[10px] text-slate-500">เงินสด ${player.cash.toLocaleString()} ฿</div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== SETUP SCREEN LOGIC ====================
+        function selectMode(mode) {
+            playSound('click');
+            state.mode = mode;
+            
+            const modes = [
+                { id: 'ai', el: 'modeAiBtn' },
+                { id: 'pass', el: 'modePassBtn' },
+                { id: 'classroom', el: 'modeClassroomBtn' }
+            ];
+
+            modes.forEach(m => {
+                document.getElementById(m.el).className = mode === m.id
+                    ? 'mode-btn p-2.5 rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-left transition active:scale-95'
+                    : 'mode-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white text-left transition active:scale-95';
+            });
+
+            const roleSection = document.getElementById('roleSelectSection');
+            if (mode === 'pass') {
+                roleSection.classList.add('hidden');
+            } else {
+                roleSection.classList.remove('hidden');
+            }
+
+            if (mode === 'classroom' && !state.inClassroom) {
+                openClassroomLobby();
+            }
+        }
+
+        function selectRole(role) {
+            playSound('click');
+            state.userRole = role;
+
+            document.getElementById('roleMerchantBtn').className = role === 'merchant'
+                ? 'role-btn p-3 rounded-2xl border-2 border-amber-500 bg-amber-50 text-left transition active:scale-95 flex items-center gap-2.5'
+                : 'role-btn p-3 rounded-2xl border-2 border-slate-200 bg-white text-left transition active:scale-95 flex items-center gap-2.5';
+
+            document.getElementById('roleCustomerBtn').className = role === 'customer'
+                ? 'role-btn p-3 rounded-2xl border-2 border-sky-500 bg-sky-50 text-left transition active:scale-95 flex items-center gap-2.5'
+                : 'role-btn p-3 rounded-2xl border-2 border-slate-200 bg-white text-left transition active:scale-95 flex items-center gap-2.5';
+        }
+
+        function startGame() {
+            playSound('card');
+            state.round = 1;
+            state.merchantCash = 1000;
+            state.customerCash = 1000;
+            state.systemDrained = 0;
+            state.hasFridgeUpgrade = false;
+            state.hasVipCard = false;
+            state.collectedItems = {};
+            state.totalCustomerSpent = 0;
+            state.totalNormalValueBought = 0;
+            state.customerScore = 0;
+            // Reset usedEventIds only if all cards have been seen so replay gives fresh events
+            if (state.usedEventIds.length >= EVENT_CARDS.length - 5) {
+                state.usedEventIds = [];
+            }
+            state.history = {
+                rounds: ['เริ่มต้น'],
+                priceIndex: [100],
+                totalMarketMoney: [2000],
+                merchantProfit: [0]
+            };
+
+            if (state.inClassroom || state.mode === 'classroom') {
+                document.getElementById('headerRoomTag').innerText = state.roomCode;
+                document.getElementById('headerRoomTag').classList.remove('hidden');
+                document.getElementById('liveDotIndicator').classList.remove('hidden');
+            }
+
+            document.getElementById('setupScreen').classList.add('hidden');
+            document.getElementById('endGameScreen').classList.add('hidden');
+            document.getElementById('gameHeader').classList.remove('hidden');
+            document.getElementById('playScreen').classList.remove('hidden');
+
+            broadcastMyClassroomProgress();
+            startRound();
+        }
+
+        // ==================== ROUND MANAGEMENT ====================
+        function drawUniqueEventCard(preferredType = null) {
+            // Filter out events already used in this session/game
+            let available = EVENT_CARDS.filter(c => !state.usedEventIds.includes(c.id));
+            if (available.length === 0) {
+                state.usedEventIds = [];
+                available = [...EVENT_CARDS];
+            }
+
+            let typedPool = preferredType ? available.filter(c => c.type === preferredType) : available;
+            if (typedPool.length === 0) {
+                typedPool = available;
+            }
+
+            const picked = typedPool[Math.floor(Math.random() * typedPool.length)];
+            state.usedEventIds.push(picked.id);
+            return picked;
+        }
+
+        function startRound() {
+            state.cart = [];
+            state.priceTierChoices = { rice: 'mid', veg: 'mid', meat: 'mid', drink: 'mid', goods: 'mid' };
+
+            // Dynamic non-repeating economic cycle across rounds so every playthrough feels fresh
+            let targetType = null;
+            if (state.round === 1) {
+                targetType = Math.random() > 0.4 ? 'system' : 'inflation';
+            } else if (state.round === 2 || state.round === 4) {
+                targetType = 'inflation';
+            } else if (state.round === 3 || state.round === 5) {
+                targetType = 'deflation';
+            } else {
+                const cycleTypes = ['inflation', 'deflation', 'system'];
+                targetType = cycleTypes[Math.floor(Math.random() * cycleTypes.length)];
+            }
+
+            const chosenCard = drawUniqueEventCard(targetType);
+            state.currentEvent = chosenCard;
+            state.economyState = chosenCard.type === 'system' ? 'normal' : chosenCard.type;
+
+            if (chosenCard.merchantCashDelta) {
+                state.merchantCash += chosenCard.merchantCashDelta;
+                if (chosenCard.merchantCashDelta < 0) state.systemDrained += Math.abs(chosenCard.merchantCashDelta);
+            }
+            if (chosenCard.customerCashDelta) {
+                state.customerCash += chosenCard.customerCashDelta;
+                if (chosenCard.customerCashDelta < 0) state.systemDrained += Math.abs(chosenCard.customerCashDelta);
+            }
+
+            calculateRoundEconomics();
+            updateHeaderUI();
+            updateMarketSceneIllustration();
+            updateEventBanner();
+            openEventModal();
+        }
+
+        function calculateRoundEconomics() {
+            const ev = state.currentEvent;
+            PRODUCTS.forEach(p => {
+                const isFood = ['rice', 'veg', 'meat'].includes(p.id);
+                let costMult = ev.costMultiplier || 1.0;
+                let priceMult = ev.priceMultiplier || 1.0;
+
+                if (ev.foodOnlyBoost && !isFood) {
+                    costMult = 1.0;
+                    priceMult = 1.0;
+                }
+
+                if (state.hasFridgeUpgrade) {
+                    costMult *= 0.8;
+                }
+
+                state.activeCosts[p.id] = Math.round(p.baseCost * costMult);
+                state.activePrices[p.id] = Math.round(p.normalPrice * priceMult);
+            });
+        }
+
+        function updateHeaderUI() {
+            document.getElementById('roundDisplay').innerText = `${state.round}/${state.maxRounds}`;
+            document.getElementById('merchantMoneyDisplay').innerText = `${state.merchantCash.toLocaleString()} ฿`;
+            document.getElementById('customerMoneyDisplay').innerText = `${state.customerCash.toLocaleString()} ฿`;
+
+            const badge = document.getElementById('economyBadge');
+            if (state.economyState === 'inflation') {
+                badge.className = 'flex-1 text-center py-1 px-2 rounded-xl font-bold text-xs shadow-sm transition-all duration-300 bg-rose-100 text-rose-800 border border-rose-300 truncate';
+                badge.innerText = '🔥 เงินเฟ้อ (ของแพง)';
+            } else if (state.economyState === 'deflation') {
+                badge.className = 'flex-1 text-center py-1 px-2 rounded-xl font-bold text-xs shadow-sm transition-all duration-300 bg-indigo-100 text-indigo-800 border border-indigo-300 truncate';
+                badge.innerText = '❄️ เงินฝืด (ราคาลด)';
+            } else {
+                badge.className = 'flex-1 text-center py-1 px-2 rounded-xl font-bold text-xs shadow-sm transition-all duration-300 bg-emerald-100 text-emerald-800 border border-emerald-300 truncate';
+                badge.innerText = '🟢 สภาวะปกติ';
+            }
+        }
+
+        function updateMarketSceneIllustration() {
+            const card = document.getElementById('marketSceneCard');
+            const tag = document.getElementById('sceneStateTag');
+            const sub = document.getElementById('sceneSubTag');
+            const nar = document.getElementById('sceneNarrative');
+            const svgBox = document.getElementById('marketSceneSvg');
+
+            if (state.economyState === 'inflation') {
+                card.className = 'rounded-2xl p-3 mb-2.5 shadow-sm border transition-all duration-300 bg-gradient-to-r from-rose-50 via-orange-50 to-amber-50 border-rose-200 flex items-center justify-between gap-2.5';
+                tag.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-600 text-white';
+                tag.innerText = '🔥 รอบเงินเฟ้อ';
+                sub.className = 'text-[10px] font-bold text-rose-700 truncate';
+                sub.innerText = 'ราคาพุ่ง & เงินซื้อของได้น้อยลง';
+                nar.innerText = 'ต้นทุนและป้ายราคาดีดตัวสูง! พ่อค้าต้องปรับราคา ลูกค้าต้องคิดหนักก่อนจ่าย';
+                svgBox.innerHTML = `<svg viewBox="0 0 80 64" class="w-full h-full">
+                    <path d="M10 50 L28 36 L42 42 L64 14" fill="none" stroke="#e11d48" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <polygon points="66,10 52,14 62,24" fill="#e11d48"/>
+                    <circle cx="24" cy="22" r="10" fill="#fbbf24" stroke="#b45309" stroke-width="2"/>
+                    <text x="24" y="26" text-anchor="middle" font-size="11" font-weight="bold" fill="#78350f">฿↑</text>
+                </svg>`;
+            } else if (state.economyState === 'deflation') {
+                card.className = 'rounded-2xl p-3 mb-2.5 shadow-sm border transition-all duration-300 bg-gradient-to-r from-indigo-50 via-sky-50 to-cyan-50 border-indigo-200 flex items-center justify-between gap-2.5';
+                tag.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-600 text-white';
+                tag.innerText = '❄️ รอบเงินฝืด';
+                sub.className = 'text-[10px] font-bold text-indigo-700 truncate';
+                sub.innerText = 'ราคาลด & คนชะลอซื้อ';
+                nar.innerText = 'ป้ายลดราคาเต็มตลาด แต่ลูกค้าลังเลรอซื้อรอบหน้าเพราะคิดว่าจะถูกลงอีก!';
+                svgBox.innerHTML = `<svg viewBox="0 0 80 64" class="w-full h-full">
+                    <path d="M12 16 L30 30 L44 24 L64 50" fill="none" stroke="#4f46e5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <polygon points="66,54 52,50 62,40" fill="#4f46e5"/>
+                    <circle cx="22" cy="44" r="11" fill="#e0e7ff" stroke="#4338ca" stroke-width="2"/>
+                    <text x="22" y="48" text-anchor="middle" font-size="10" font-weight="bold" fill="#312e81">SALE</text>
+                </svg>`;
+            } else {
+                card.className = 'rounded-2xl p-3 mb-2.5 shadow-sm border transition-all duration-300 bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-200 flex items-center justify-between gap-2.5';
+                tag.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-600 text-white';
+                tag.innerText = '🟢 สภาวะปกติ';
+                sub.className = 'text-[10px] font-bold text-emerald-700 truncate';
+                sub.innerText = 'กลไกตลาดสมดุล';
+                nar.innerText = 'ตลาดนัดคึกคัก พ่อค้าและลูกค้าซื้อขายแลกเปลี่ยนกันอย่างคล่องตัว';
+                svgBox.innerHTML = `<svg viewBox="0 0 80 64" class="w-full h-full">
+                    <rect x="14" y="34" width="52" height="22" rx="4" fill="#fbbf24" stroke="#92400e" stroke-width="2.5"/>
+                    <path d="M10 24 L70 24 L65 12 L15 12 Z" fill="#10b981" stroke="#065f46" stroke-width="2.5"/>
+                    <circle cx="28" cy="30" r="5" fill="#ef4444"/>
+                    <circle cx="40" cy="30" r="5" fill="#3b82f6"/>
+                    <circle cx="52" cy="30" r="5" fill="#f97316"/>
+                </svg>`;
+            }
+        }
+
+        function updateEventBanner() {
+            const ev = state.currentEvent;
+            const banner = document.getElementById('activeEventBanner');
+            const tag = document.getElementById('bannerEventTag');
+
+            document.getElementById('bannerEventIcon').innerText = ev.icon;
+            document.getElementById('bannerEventTitle').innerText = ev.title;
+
+            if (ev.type === 'inflation') {
+                banner.className = 'bg-white rounded-2xl p-2.5 shadow-sm border-l-4 border-rose-500 mb-3 cursor-pointer active:scale-[0.99] transition';
+                tag.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-rose-100 text-rose-700';
+                tag.innerText = 'เงินเฟ้อ';
+            } else if (ev.type === 'deflation') {
+                banner.className = 'bg-white rounded-2xl p-2.5 shadow-sm border-l-4 border-indigo-500 mb-3 cursor-pointer active:scale-[0.99] transition';
+                tag.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700';
+                tag.innerText = 'เงินฝืด';
+            } else {
+                banner.className = 'bg-white rounded-2xl p-2.5 shadow-sm border-l-4 border-amber-500 mb-3 cursor-pointer active:scale-[0.99] transition';
+                tag.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-700';
+                tag.innerText = 'ดูดเงินออกจากระบบ';
+            }
+        }
+
+        // ==================== EVENT MODAL LOGIC ====================
+        function openEventModal() {
+            const ev = state.currentEvent;
+            if (ev.type === 'inflation') {
+                playSound('inflation');
+            } else if (ev.type === 'deflation') {
+                playSound('deflation');
+            } else {
+                playSound('card');
+            }
+
+            const modal = document.getElementById('eventModal');
+            const catBadge = document.getElementById('modalCategoryBadge');
+            const choiceBtns = document.getElementById('modalChoiceButtons');
+            const closeBtn = document.getElementById('modalCloseBtn');
+
+            catBadge.innerText = ev.badge;
+            if (ev.type === 'inflation') {
+                catBadge.className = 'inline-block text-xs font-extrabold px-3 py-1 rounded-full mb-3 bg-rose-100 text-rose-700';
+            } else if (ev.type === 'deflation') {
+                catBadge.className = 'inline-block text-xs font-extrabold px-3 py-1 rounded-full mb-3 bg-indigo-100 text-indigo-700';
+            } else {
+                catBadge.className = 'inline-block text-xs font-extrabold px-3 py-1 rounded-full mb-3 bg-amber-100 text-amber-800';
+            }
+
+            document.getElementById('modalIcon').innerText = ev.icon;
+            document.getElementById('modalTitle').innerText = ev.title;
+            document.getElementById('modalDesc').innerText = ev.desc;
+            document.getElementById('modalEffectBox').innerText = ev.effectText;
+
+            choiceBtns.classList.add('hidden');
+            closeBtn.classList.remove('hidden');
+
+            const isHumanCustomer = state.mode === 'pass' || state.userRole === 'customer';
+            const isHumanMerchant = state.mode === 'pass' || state.userRole === 'merchant';
+
+            if (ev.choiceType === 'vip' && !state.hasVipCard) {
+                if (isHumanCustomer) {
+                    if (state.customerCash >= ev.choiceCost) {
+                        choiceBtns.classList.remove('hidden');
+                        closeBtn.classList.add('hidden');
+                        document.getElementById('modalAcceptChoiceBtn').innerText = `ซื้อบัตร VIP (-${ev.choiceCost} ฿)`;
+                    }
+                } else {
+                    if (state.customerCash >= 400) {
+                        state.customerCash -= ev.choiceCost;
+                        state.systemDrained += ev.choiceCost;
+                        state.hasVipCard = true;
+                        document.getElementById('modalEffectBox').innerText += ' (AI ลูกค้าซื้อบัตร VIP!)';
+                    }
+                }
+            } else if (ev.choiceType === 'fridge' && !state.hasFridgeUpgrade) {
+                if (isHumanMerchant) {
+                    if (state.merchantCash >= ev.choiceCost) {
+                        choiceBtns.classList.remove('hidden');
+                        closeBtn.classList.add('hidden');
+                        document.getElementById('modalAcceptChoiceBtn').innerText = `ซื้อตู้แช่ (-${ev.choiceCost} ฿)`;
+                    }
+                } else {
+                    if (state.merchantCash >= 450) {
+                        state.merchantCash -= ev.choiceCost;
+                        state.systemDrained += ev.choiceCost;
+                        state.hasFridgeUpgrade = true;
+                        calculateRoundEconomics();
+                        document.getElementById('modalEffectBox').innerText += ' (AI พ่อค้าอัปเกรดตู้แช่!)';
+                    }
+                }
+            }
+
+            updateHeaderUI();
+            modal.classList.remove('hidden');
+        }
+
+        function handleEventChoice(accepted) {
+            playSound('coin');
+            const ev = state.currentEvent;
+            if (accepted) {
+                if (ev.choiceType === 'vip' && state.customerCash >= ev.choiceCost) {
+                    state.customerCash -= ev.choiceCost;
+                    state.systemDrained += ev.choiceCost;
+                    state.hasVipCard = true;
+                    showToast('ซื้อบัตร VIP สำเร็จ! ลดราคา 20%');
+                } else if (ev.choiceType === 'fridge' && state.merchantCash >= ev.choiceCost) {
+                    state.merchantCash -= ev.choiceCost;
+                    state.systemDrained += ev.choiceCost;
+                    state.hasFridgeUpgrade = true;
+                    calculateRoundEconomics();
+                    showToast('ติดตั้งตู้แช่สำเร็จ! ต้นทุนลดลง 20%');
+                }
+            }
+            updateHeaderUI();
+            closeEventModal();
+        }
+
+        function closeEventModal() {
+            playSound('click');
+            document.getElementById('eventModal').classList.add('hidden');
+            beginMerchantPhase();
+        }
+
+        // ==================== PHASE 1: MERCHANT TURN ====================
+        function beginMerchantPhase() {
+            document.getElementById('merchantBadgeTurn').classList.remove('hidden');
+            document.getElementById('customerBadgeTurn').classList.add('hidden');
+
+            const isAiMerchant = (state.mode === 'ai' || state.mode === 'classroom') && state.userRole === 'customer';
+            if (isAiMerchant) {
+                runAiMerchant();
+                beginCustomerPhase();
+            } else {
+                document.getElementById('customerTurnView').classList.add('hidden');
+                document.getElementById('merchantTurnView').classList.remove('hidden');
+                renderMerchantProducts();
+            }
+        }
+
+        function getTierPrice(productId, tier) {
+            const base = state.activePrices[productId];
+            if (tier === 'low') return Math.round(base * 0.8);
+            if (tier === 'high') return Math.round(base * 1.25);
+            return base;
+        }
+
+        function renderMerchantProducts() {
+            const list = document.getElementById('merchantProductList');
+            const upgradeBadge = document.getElementById('merchantUpgradeBadge');
+            if (state.hasFridgeUpgrade) upgradeBadge.classList.remove('hidden');
+            else upgradeBadge.classList.add('hidden');
+
+            list.innerHTML = PRODUCTS.map(p => {
+                const cost = state.activeCosts[p.id];
+                const currentTier = state.priceTierChoices[p.id];
+                const lowP = getTierPrice(p.id, 'low');
+                const midP = getTierPrice(p.id, 'mid');
+                const highP = getTierPrice(p.id, 'high');
+                const selectedPrice = getTierPrice(p.id, currentTier);
+                const profit = selectedPrice - cost;
+                const profitColor = profit >= 0 ? 'text-emerald-600' : 'text-rose-600';
+
+                return `
+                <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-2.5">
+                            <div class="bg-amber-50/80 border border-amber-200/80 w-12 h-12 rounded-2xl flex items-center justify-center shrink-0">
+                                ${renderProductArt(p.id, 'md')}
+                            </div>
+                            <div>
+                                <div class="font-extrabold text-sm text-slate-800">${p.name}</div>
+                                <div class="text-[11px] text-slate-500">ต้นทุน: <span class="font-bold text-slate-700">${cost} ฿</span> <span class="text-slate-400">(ปกติ ${p.normalPrice}฿)</span></div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[10px] text-slate-400">กำไร/ชิ้น</div>
+                            <div class="text-sm font-extrabold ${profitColor}">${profit >= 0 ? '+' : ''}${profit} ฿</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button onclick="setMerchantTier('${p.id}', 'low')" class="py-1.5 px-2 rounded-xl border text-center transition ${currentTier === 'low' ? 'bg-emerald-50 border-emerald-500 text-emerald-900 font-bold' : 'bg-slate-50 border-slate-200 text-slate-600'}">
+                            <div class="text-[10px]">ถูก (ดึงดูด)</div>
+                            <div class="text-xs font-extrabold">${lowP} ฿</div>
+                        </button>
+                        <button onclick="setMerchantTier('${p.id}', 'mid')" class="py-1.5 px-2 rounded-xl border text-center transition ${currentTier === 'mid' ? 'bg-amber-50 border-amber-500 text-amber-900 font-bold' : 'bg-slate-50 border-slate-200 text-slate-600'}">
+                            <div class="text-[10px]">ราคากลาง</div>
+                            <div class="text-xs font-extrabold">${midP} ฿</div>
+                        </button>
+                        <button onclick="setMerchantTier('${p.id}', 'high')" class="py-1.5 px-2 rounded-xl border text-center transition ${currentTier === 'high' ? 'bg-rose-50 border-rose-500 text-rose-900 font-bold' : 'bg-slate-50 border-slate-200 text-slate-600'}">
+                            <div class="text-[10px]">แพง (กำไรสูง)</div>
+                            <div class="text-xs font-extrabold">${highP} ฿</div>
+                        </button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        function setMerchantTier(productId, tier) {
+            playSound('click');
+            state.priceTierChoices[productId] = tier;
+            renderMerchantProducts();
+        }
+
+        function runAiMerchant() {
+            PRODUCTS.forEach(p => {
+                if (state.economyState === 'deflation') {
+                    state.priceTierChoices[p.id] = Math.random() > 0.3 ? 'low' : 'mid';
+                } else if (state.economyState === 'inflation') {
+                    state.priceTierChoices[p.id] = Math.random() > 0.4 ? 'high' : 'mid';
+                } else {
+                    state.priceTierChoices[p.id] = 'mid';
+                }
+            });
+        }
+
+        function confirmMerchantPrices() {
+            playSound('coin');
+            if (state.mode === 'pass') {
+                document.getElementById('passDeviceTitle').innerText = 'ส่งมือถือให้ "ฝ่ายลูกค้า" 🛒';
+                document.getElementById('passDeviceDesc').innerText = 'พ่อค้าติดป้ายราคาเสร็จแล้ว! ส่งเครื่องให้ลูกค้าเลือกซื้อสินค้าได้เลย';
+                document.getElementById('passDeviceModal').classList.remove('hidden');
+            } else {
+                beginCustomerPhase();
+            }
+        }
+
+        function closePassDeviceModal() {
+            playSound('click');
+            document.getElementById('passDeviceModal').classList.add('hidden');
+            beginCustomerPhase();
+        }
+
+        // ==================== PHASE 2: CUSTOMER TURN ====================
+        function beginCustomerPhase() {
+            document.getElementById('merchantBadgeTurn').classList.add('hidden');
+            document.getElementById('customerBadgeTurn').classList.remove('hidden');
+
+            const isAiCustomer = (state.mode === 'ai' || state.mode === 'classroom') && state.userRole === 'merchant';
+            if (isAiCustomer) {
+                const aiResult = runAiCustomer();
+                finalizeRound(aiResult.boughtItems, aiResult.delayed, aiResult.aiReason);
+            } else {
+                document.getElementById('merchantTurnView').classList.add('hidden');
+                document.getElementById('customerTurnView').classList.remove('hidden');
+                renderCustomerShop();
+            }
+        }
+
+        function getFinalCustomerPrice(productId) {
+            const tier = state.priceTierChoices[productId];
+            let price = getTierPrice(productId, tier);
+            if (state.hasVipCard) {
+                price = Math.round(price * 0.8);
+            }
+            return price;
+        }
+
+        function renderCustomerShop() {
+            const ev = state.currentEvent;
+            
+            const uniqueCollected = Object.keys(state.collectedItems).filter(k => state.collectedItems[k] > 0).length;
+            document.getElementById('collectedCount').innerText = uniqueCollected;
+            document.getElementById('customerScorePreview').innerText = `คะแนน: ${calculateCustomerScore()}`;
+
+            const goalBanner = document.getElementById('collectionGoalBanner');
+            if (uniqueCollected === 5) {
+                goalBanner.classList.remove('hidden');
+            } else {
+                goalBanner.classList.add('hidden');
+            }
+
+            // Unified Sticker-Art Inventory Collection Cards (Matches Storefront Art 1:1)
+            const invContainer = document.getElementById('customerInventoryIcons');
+            invContainer.innerHTML = PRODUCTS.map(p => {
+                const qty = state.collectedItems[p.id] || 0;
+                const isCollected = qty > 0;
+                const cardClass = isCollected
+                    ? 'bg-gradient-to-b from-white to-sky-100 border-2 border-sky-500 shadow-sm scale-[1.02]'
+                    : 'bg-slate-100/80 border border-dashed border-slate-300 opacity-60 grayscale';
+
+                return `
+                <div class="relative flex flex-col items-center p-1.5 rounded-2xl transition-all ${cardClass}">
+                    ${isCollected ? `<span class="absolute -top-1.5 -right-1.5 bg-emerald-500 text-white text-[9px] font-extrabold px-1.5 py-0.2 rounded-full shadow-xs border border-white">✓ ${qty}</span>` : ''}
+                    <div class="my-0.5">
+                        ${renderProductArt(p.id, 'sm')}
+                    </div>
+                    <span class="text-[9px] font-extrabold truncate w-full text-center ${isCollected ? 'text-sky-950' : 'text-slate-500'}">${p.name.replace('พรีเมียม', '').replace('ออร์แกนิก', '').replace('เกรดเอ', '')}</span>
+                    <span class="text-[8px] font-bold ${isCollected ? 'text-emerald-700' : 'text-slate-400'}">${isCollected ? 'สะสมแล้ว' : 'ยังไม่ครบ'}</span>
+                </div>
+                `;
+            }).join('');
+
+            const limitNotice = document.getElementById('customerLimitNotice');
+            if (ev.maxBuyLimit) limitNotice.classList.remove('hidden');
+            else limitNotice.classList.add('hidden');
+
+            const vipBadge = document.getElementById('customerVipBadge');
+            if (state.hasVipCard) vipBadge.classList.remove('hidden');
+            else vipBadge.classList.add('hidden');
+
+            const delayBtn = document.getElementById('delayPurchaseBtn');
+            if (state.economyState === 'deflation' || ev.allowDelay) {
+                delayBtn.classList.remove('hidden');
+            } else {
+                delayBtn.classList.add('hidden');
+            }
+
+            const shopList = document.getElementById('customerShopList');
+            shopList.innerHTML = PRODUCTS.map(p => {
+                const price = getFinalCustomerPrice(p.id);
+                const tier = state.priceTierChoices[p.id];
+                const inCartCount = state.cart.filter(id => id === p.id).length;
+                const alreadyOwned = (state.collectedItems[p.id] || 0) > 0;
+                const diffPct = Math.round(((price - p.normalPrice) / p.normalPrice) * 100);
+
+                let pctBadge = '';
+                if (diffPct > 0) {
+                    pctBadge = `<span class="text-[10px] bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded font-extrabold">+${diffPct}% แพงขึ้น</span>`;
+                } else if (diffPct < 0) {
+                    pctBadge = `<span class="text-[10px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-extrabold">${diffPct}% ถูกลง</span>`;
+                } else if (tier === 'high') {
+                    pctBadge = `<span class="text-[10px] bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded font-bold">ตั้งราคาสูง</span>`;
+                }
+
+                const statusTag = !alreadyOwned
+                    ? `<span class="text-[9px] bg-amber-100 text-amber-800 border border-amber-300 px-1.5 py-0.2 rounded-full font-extrabold">🎯 ยังไม่มีในกระเป๋า</span>`
+                    : `<span class="text-[9px] bg-emerald-50 text-emerald-700 px-1.5 py-0.2 rounded-full font-bold">✓ มีแล้ว (${state.collectedItems[p.id]})</span>`;
+
+                return `
+                <div class="bg-white rounded-2xl p-3 border-2 ${inCartCount > 0 ? 'border-sky-500 bg-sky-50/20 shadow-md' : 'border-slate-200 shadow-sm'} flex items-center justify-between transition-all">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="relative bg-gradient-to-br from-slate-50 to-sky-50 border border-slate-200 w-13 h-13 p-1 rounded-2xl flex items-center justify-center shrink-0">
+                            ${renderProductArt(p.id, 'md')}
+                            ${!alreadyOwned ? '<span class="absolute -top-1 -right-1 w-3 h-3 bg-amber-400 rounded-full border-2 border-white animate-ping"></span>' : ''}
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="font-extrabold text-sm text-slate-800">${p.name}</span>
+                                ${pctBadge}
+                            </div>
+                            <div class="mt-0.5">${statusTag}</div>
+                            <div class="text-xs font-extrabold text-sky-700 mt-0.5">${price} ฿ <span class="text-[10px] font-normal text-slate-400">(+${p.points} แต้ม)</span></div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="updateCart('${p.id}', -1)" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold flex items-center justify-center active:scale-90 transition ${inCartCount === 0 ? 'opacity-30 pointer-events-none' : ''}">
+                            -
+                        </button>
+                        <span class="w-4 text-center font-extrabold text-sm text-slate-800">${inCartCount}</span>
+                        <button onclick="updateCart('${p.id}', 1)" class="w-8 h-8 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-extrabold flex items-center justify-center active:scale-90 transition shadow-sm">
+                            +
+                        </button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+
+            updateCartTotals();
+        }
+
+        function updateCart(productId, delta) {
+            playSound('click');
+            const ev = state.currentEvent;
+
+            if (delta > 0) {
+                if (ev.maxBuyLimit && state.cart.length >= ev.maxBuyLimit) {
+                    showToast(`รอบนี้ซื้อได้สูงสุด ${ev.maxBuyLimit} ชิ้นเท่านั้น!`);
+                    return;
+                }
+                const currentTotal = getCartTotalCost();
+                const itemPrice = getFinalCustomerPrice(productId);
+                if (currentTotal + itemPrice > state.customerCash) {
+                    showToast('เงินสดไม่พอซื้อสินค้าชิ้นนี้!');
+                    return;
+                }
+                state.cart.push(productId);
+            } else {
+                const idx = state.cart.indexOf(productId);
+                if (idx > -1) state.cart.splice(idx, 1);
+            }
+
+            renderCustomerShop();
+        }
+
+        function getCartTotalCost() {
+            return state.cart.reduce((sum, id) => sum + getFinalCustomerPrice(id), 0);
+        }
+
+        function updateCartTotals() {
+            const total = getCartTotalCost();
+            document.getElementById('cartItemCount').innerText = `${state.cart.length} ชิ้น`;
+            document.getElementById('cartTotalPrice').innerText = `${total.toLocaleString()} ฿`;
+        }
+
+        function customerDelayPurchase() {
+            playSound('delay');
+            showToast('⏳ คุณเลือกชะลอการซื้อ เพื่อรอราคาถูกลงในรอบหน้า!');
+            finalizeRound([], true, null);
+        }
+
+        function confirmCustomerPurchase() {
+            if (state.cart.length > 0) {
+                playSound('coin');
+            } else {
+                playSound('delay');
+            }
+            const bought = [...state.cart];
+            finalizeRound(bought, bought.length === 0 && state.economyState === 'deflation', null);
+        }
+
+        function runAiCustomer() {
+            const ev = state.currentEvent;
+            let budget = state.customerCash;
+            let bought = [];
+            let rejectedHighPriceItems = [];
+            let maxItems = ev.maxBuyLimit || 4;
+            const roundsLeft = state.maxRounds - state.round;
+            const missingCount = PRODUCTS.filter(p => !(state.collectedItems[p.id] > 0)).length;
+
+            // Prioritize uncollected items first so AI tries to complete all 5 target items,
+            // then sort by cheapest price relative to normal price (best value first).
+            const candidates = [...PRODUCTS].sort((a, b) => {
+                const aOwned = (state.collectedItems[a.id] || 0) > 0 ? 1 : 0;
+                const bOwned = (state.collectedItems[b.id] || 0) > 0 ? 1 : 0;
+                if (aOwned !== bOwned) return aOwned - bOwned;
+                const aRatio = getFinalCustomerPrice(a.id) / a.normalPrice;
+                const bRatio = getFinalCustomerPrice(b.id) / b.normalPrice;
+                return aRatio - bRatio;
+            });
+
+            // Check if merchant overpriced almost everything
+            const overpricedCount = PRODUCTS.filter(p => {
+                const price = getFinalCustomerPrice(p.id);
+                const tier = state.priceTierChoices[p.id];
+                return tier === 'high' || price > p.normalPrice * 1.15;
+            }).length;
+
+            // In deflation or when merchant sets excessive prices early on, AI delays purchase to wait for lower prices
+            if (state.economyState === 'deflation' && roundsLeft >= 1) {
+                const goodDeals = PRODUCTS.filter(p => getFinalCustomerPrice(p.id) <= p.normalPrice * 0.85);
+                if (goodDeals.length === 0) {
+                    return {
+                        boughtItems: [],
+                        delayed: true,
+                        aiReason: 'AI ลูกค้าชะลอการซื้อทั้งหมด! เพราะในรอบเงินฝืดพ่อค้าตั้งราคาไม่ถูกพอ AI จึงเก็บเงินสดไว้รอซื้อรอบหน้า'
+                    };
+                }
+            }
+
+            for (const p of candidates) {
+                if (bought.length >= maxItems) break;
+                const price = getFinalCustomerPrice(p.id);
+                const tier = state.priceTierChoices[p.id];
+                const isAlreadyOwned = (state.collectedItems[p.id] || 0) > 0;
+                const priceRatio = price / p.normalPrice;
+
+                // Determine maximum price ratio AI is willing to pay based on urgency and economy
+                let maxAcceptableRatio = 1.08; // Normally wants fair or cheap price (<= +8% of normal)
+                if (state.economyState === 'inflation') {
+                    maxAcceptableRatio = 1.25; // Tolerates moderate inflation, but still rejects greedy 'high' tier
+                } else if (state.economyState === 'deflation') {
+                    maxAcceptableRatio = 0.88; // Demands real discounts during deflation
+                }
+
+                // Urgency adjustment: if near the end of the game and item is still missing, AI accepts slightly higher price
+                const isUrgentMissing = !isAlreadyOwned && roundsLeft <= 1;
+                if (isUrgentMissing) {
+                    maxAcceptableRatio += 0.35;
+                }
+
+                // If AI already owns this item, only buy extra copies if it's a bargain (cheap!)
+                if (isAlreadyOwned && priceRatio > 0.92) {
+                    continue;
+                }
+
+                // Reject if merchant chose 'high' tier (unless final round emergency for missing target)
+                if (tier === 'high' && !isUrgentMissing) {
+                    rejectedHighPriceItems.push(p.name);
+                    continue;
+                }
+
+                // Reject if final price exceeds AI's value threshold
+                if (priceRatio > maxAcceptableRatio) {
+                    rejectedHighPriceItems.push(p.name);
+                    continue;
+                }
+
+                if (budget >= price) {
+                    bought.push(p.id);
+                    budget -= price;
+                }
+            }
+
+            let aiReason = '';
+            if (bought.length === 0 && rejectedHighPriceItems.length > 0) {
+                aiReason = `AI ลูกค้าปฏิเสธและชะลอการซื้อ! เพราะพ่อค้าตั้งราคาสินค้าแพงเกินไป (${rejectedHighPriceItems.slice(0, 3).join(', ')}) AI จึงเก็บเงินไว้รอซื้อรอบที่ถูกกว่า`;
+            } else if (rejectedHighPriceItems.length > 0) {
+                aiReason = `AI ลูกค้าเลือกซื้อเฉพาะชิ้นที่คุ้มค่า (${bought.length} ชิ้น) และไม่ยอมซื้อ ${rejectedHighPriceItems.join(', ')} เพราะราคาสูงเกินไป`;
+            } else if (bought.length > 0) {
+                aiReason = `AI ลูกค้าพอใจกับราคาที่ตั้งไว้ จึงเลือกซื้อสินค้าที่ยังขาดและคุ้มค่าที่สุดรวม ${bought.length} ชิ้น`;
+            }
+
+            return {
+                boughtItems: bought,
+                delayed: bought.length === 0 && (state.economyState === 'deflation' || rejectedHighPriceItems.length > 0),
+                aiReason
+            };
+        }
+
+        // ==================== ROUND RESOLUTION & SUMMARY ====================
+        function finalizeRound(boughtItemIds, wasDelayed, aiReason = null) {
+            let totalRevenue = 0;
+            let totalCogs = 0;
+
+            boughtItemIds.forEach(id => {
+                const prod = PRODUCTS.find(p => p.id === id);
+                const salePrice = getFinalCustomerPrice(id);
+                const cost = state.activeCosts[id];
+                totalRevenue += salePrice;
+                totalCogs += cost;
+
+                state.totalCustomerSpent += salePrice;
+                state.totalNormalValueBought += (prod ? prod.normalPrice : salePrice);
+                state.collectedItems[id] = (state.collectedItems[id] || 0) + 1;
+            });
+
+            // Unsold inventory / stall overhead cost: if merchant sells fewer than 2 items (or 0 items),
+            // unsold perishable stock & fixed stall maintenance causes a real loss!
+            const unsoldCount = Math.max(0, PRODUCTS.length - boughtItemIds.length);
+            let unsoldStockLoss = 0;
+            if (boughtItemIds.length === 0) {
+                unsoldStockLoss = 90; // Heavy spoilage/overhead loss when 0 items sold
+            } else if (boughtItemIds.length === 1) {
+                unsoldStockLoss = 40; // Moderate unsold stock cost when sales are sluggish
+            }
+
+            state.customerCash -= totalRevenue;
+            const roundMerchantNet = totalRevenue - totalCogs - unsoldStockLoss;
+            state.merchantCash += roundMerchantNet;
+            state.customerScore = calculateCustomerScore();
+
+            const avgPriceThisRound = Math.round(
+                PRODUCTS.reduce((sum, p) => sum + getFinalCustomerPrice(p.id), 0) / PRODUCTS.length
+            );
+            state.history.rounds.push(`รอบ ${state.round}`);
+            state.history.priceIndex.push(avgPriceThisRound);
+            state.history.totalMarketMoney.push(state.merchantCash + state.customerCash);
+            state.history.merchantProfit.push(state.merchantCash - 1000);
+
+            updateHeaderUI();
+            broadcastMyClassroomProgress();
+            showRoundSummary(boughtItemIds, roundMerchantNet, wasDelayed, aiReason, unsoldStockLoss);
+        }
+
+        function getCustomerValueMetrics() {
+            // Net savings compared to normal market prices (positive = bought cheap / smart timing, negative = overpaid during inflation)
+            const netSavings = state.totalNormalValueBought - state.totalCustomerSpent;
+            const efficiencyPct = state.totalNormalValueBought > 0
+                ? Math.round((netSavings / state.totalNormalValueBought) * 100)
+                : 0;
+            return { netSavings, efficiencyPct };
+        }
+
+        function calculateCustomerScore() {
+            let itemPoints = 0;
+            let uniqueCount = 0;
+            PRODUCTS.forEach(p => {
+                const qty = state.collectedItems[p.id] || 0;
+                if (qty > 0) {
+                    uniqueCount++;
+                    itemPoints += qty * p.points;
+                }
+            });
+            const setBonus = uniqueCount === 5 ? 250 : uniqueCount * 30;
+            const cashBonus = Math.round(state.customerCash * 0.15);
+            const { netSavings } = getCustomerValueMetrics();
+            // Reward buying below normal market price and penalize overpaying heavily
+            const valueEfficiencyBonus = Math.round(netSavings * 1.2);
+            return Math.max(0, itemPoints + setBonus + cashBonus + valueEfficiencyBonus);
+        }
+
+        function showRoundSummary(boughtItemIds, roundMerchantNet, wasDelayed, aiReason = null, unsoldStockLoss = 0) {
+            document.getElementById('playScreen').classList.add('hidden');
+            document.getElementById('roundSummaryScreen').classList.remove('hidden');
+
+            document.getElementById('summaryRoundTitle').innerText = `สรุปผลรอบที่ ${state.round} / ${state.maxRounds}`;
+            
+            const profitEl = document.getElementById('summaryMerchantProfit');
+            profitEl.innerText = `${roundMerchantNet >= 0 ? '+' : ''}${roundMerchantNet.toLocaleString()} ฿`;
+            profitEl.className = `text-base font-extrabold mt-0.5 ${roundMerchantNet >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+
+            document.getElementById('summaryCustomerBought').innerText = `${boughtItemIds.length} ชิ้น`;
+            document.getElementById('summarySystemDrain').innerText = `${state.systemDrained.toLocaleString()} ฿`;
+
+            // Show AI Customer feedback & unsold stock penalty if applicable
+            const aiFeedbackBox = document.getElementById('summaryAiFeedbackBox');
+            if (aiReason || unsoldStockLoss > 0) {
+                aiFeedbackBox.classList.remove('hidden');
+                let lines = [];
+                if (aiReason) {
+                    lines.push(`<div>🤖 <strong>พฤติกรรมผู้ซื้อ:</strong> ${aiReason}</div>`);
+                }
+                if (unsoldStockLoss > 0) {
+                    lines.push(`<div class="text-rose-700 font-bold">📦 <strong>ค่าเสื่อมสต็อก/ค่าดูแลร้าน (ขายได้น้อย):</strong> -${unsoldStockLoss} ฿</div>`);
+                }
+                aiFeedbackBox.innerHTML = lines.join('');
+            } else {
+                aiFeedbackBox.classList.add('hidden');
+            }
+            const bought = [...state.cart];
+            finalizeRound(bought, bought.length === 0 && state.economyState === 'deflation');
+        }
+
+        function runAiCustomer() {
+            const ev = state.currentEvent;
+            let budget = state.customerCash;
+            let bought = [];
+            let maxItems = ev.maxBuyLimit || 3;
+
+            if (state.economyState === 'deflation') {
+                const lowPricedItems = PRODUCTS.filter(p => state.priceTierChoices[p.id] === 'low');
+                if (lowPricedItems.length < 3 && state.round < state.maxRounds) {
+                    return { boughtItems: [], delayed: true };
+                }
+            }
+
+            const candidates = [...PRODUCTS].sort((a, b) => {
+                const aOwned = state.collectedItems[a.id] ? 1 : 0;
+                const bOwned = state.collectedItems[b.id] ? 1 : 0;
+                if (aOwned !== bOwned) return aOwned - bOwned;
+                return getFinalCustomerPrice(a.id) - getFinalCustomerPrice(b.id);
+            });
+
+            for (const p of candidates) {
+                if (bought.length >= maxItems) break;
+                const price = getFinalCustomerPrice(p.id);
+                const tier = state.priceTierChoices[p.id];
+
+                if (tier === 'high' && state.economyState !== 'inflation' && state.round < state.maxRounds) {
+                    continue;
+                }
+
+                if (budget >= price) {
+                    bought.push(p.id);
+                    budget -= price;
+                }
+            }
+
+            return { boughtItems: bought, delayed: bought.length === 0 && state.economyState === 'deflation' };
+        }
+
+        // ==================== ROUND RESOLUTION & SUMMARY ====================
+        function finalizeRound(boughtItemIds, wasDelayed) {
+            let totalRevenue = 0;
+            let totalCogs = 0;
+
+            boughtItemIds.forEach(id => {
+                const prod = PRODUCTS.find(p => p.id === id);
+                const salePrice = getFinalCustomerPrice(id);
+                const cost = state.activeCosts[id];
+                totalRevenue += salePrice;
+                totalCogs += cost;
+
+                state.totalCustomerSpent += salePrice;
+                state.totalNormalValueBought += (prod ? prod.normalPrice : salePrice);
+                state.collectedItems[id] = (state.collectedItems[id] || 0) + 1;
+            });
+
+            state.customerCash -= totalRevenue;
+            const roundMerchantNet = totalRevenue - totalCogs;
+            state.merchantCash += roundMerchantNet;
+            state.customerScore = calculateCustomerScore();
+
+            const avgPriceThisRound = Math.round(
+                PRODUCTS.reduce((sum, p) => sum + getFinalCustomerPrice(p.id), 0) / PRODUCTS.length
+            );
+            state.history.rounds.push(`รอบ ${state.round}`);
+            state.history.priceIndex.push(avgPriceThisRound);
+            state.history.totalMarketMoney.push(state.merchantCash + state.customerCash);
+            state.history.merchantProfit.push(state.merchantCash - 1000);
+
+            updateHeaderUI();
+            broadcastMyClassroomProgress();
+            showRoundSummary(boughtItemIds, roundMerchantNet, wasDelayed);
+        }
+
+        function getCustomerValueMetrics() {
+            // Net savings compared to normal market prices (positive = bought cheap / smart timing, negative = overpaid during inflation)
+            const netSavings = state.totalNormalValueBought - state.totalCustomerSpent;
+            const efficiencyPct = state.totalNormalValueBought > 0
+                ? Math.round((netSavings / state.totalNormalValueBought) * 100)
+                : 0;
+            return { netSavings, efficiencyPct };
+        }
+
+        function calculateCustomerScore() {
+            let itemPoints = 0;
+            let uniqueCount = 0;
+            PRODUCTS.forEach(p => {
+                const qty = state.collectedItems[p.id] || 0;
+                if (qty > 0) {
+                    uniqueCount++;
+                    itemPoints += qty * p.points;
+                }
+            });
+            const setBonus = uniqueCount === 5 ? 250 : uniqueCount * 30;
+            const cashBonus = Math.round(state.customerCash * 0.15);
+            const { netSavings } = getCustomerValueMetrics();
+            // Reward buying below normal market price and penalize overpaying heavily
+            const valueEfficiencyBonus = Math.round(netSavings * 1.2);
+            return Math.max(0, itemPoints + setBonus + cashBonus + valueEfficiencyBonus);
+        }
+
+        function calculateCustomerScore() {
+            let itemPoints = 0;
+            let uniqueCount = 0;
+            PRODUCTS.forEach(p => {
+                const qty = state.collectedItems[p.id] || 0;
+                if (qty > 0) {
+                    uniqueCount++;
+                    itemPoints += qty * p.points;
+                }
+            });
+            const setBonus = uniqueCount === 5 ? 250 : uniqueCount * 30;
+            const cashBonus = Math.round(state.customerCash * 0.1);
+            return itemPoints + setBonus + cashBonus;
+        }
+
+        function showRoundSummary(boughtItemIds, roundMerchantNet, wasDelayed) {
+            document.getElementById('playScreen').classList.add('hidden');
+            document.getElementById('roundSummaryScreen').classList.remove('hidden');
+
+            document.getElementById('summaryRoundTitle').innerText = `สรุปผลรอบที่ ${state.round} / ${state.maxRounds}`;
+            
+            const profitEl = document.getElementById('summaryMerchantProfit');
+            profitEl.innerText = `${roundMerchantNet >= 0 ? '+' : ''}${roundMerchantNet.toLocaleString()} ฿`;
+            profitEl.className = `text-base font-extrabold mt-0.5 ${roundMerchantNet >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+
+            document.getElementById('summaryCustomerBought').innerText = `${boughtItemIds.length} ชิ้น`;
+            document.getElementById('summarySystemDrain').innerText = `${state.systemDrained.toLocaleString()} ฿`;
+
+            // Render Unified Product Art in Round Summary Transaction Log
+            const logList = document.getElementById('summaryBoughtItemsList');
+            if (boughtItemIds.length === 0) {
+                logList.innerHTML = `<span class="text-[11px] text-slate-400 italic">ไม่มีการซื้อขายสินค้าในรอบนี้</span>`;
+            } else {
+                const counts = {};
+                boughtItemIds.forEach(id => counts[id] = (counts[id] || 0) + 1);
+                logList.innerHTML = Object.keys(counts).map(id => {
+                    const prod = PRODUCTS.find(p => p.id === id);
+                    return `
+                    <div class="inline-flex items-center gap-1.5 bg-white border border-slate-200 px-2 py-1 rounded-xl shadow-2xs">
+                        ${renderProductArt(id, 'xs')}
+                        <span class="text-[11px] font-bold text-slate-700">${prod ? prod.name : id}</span>
+                        <span class="text-[10px] font-extrabold bg-sky-100 text-sky-800 px-1.5 py-0.2 rounded-full">x${counts[id]}</span>
+                    </div>
+                    `;
+                }).join('');
+            }
+
+            const insightEl = document.getElementById('summaryBehaviorAlert');
+            if (wasDelayed) {
+                insightEl.className = 'p-3 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-900 border border-indigo-200';
+                insightEl.innerHTML = '📉 <strong>เกิดภาวะชะลอการใช้จ่าย (เงินฝืด):</strong> ลูกค้าเลือกไม่ซื้อสินค้าเพราะคาดว่าราคาจะถูกลงอีก ทำให้พ่อค้าขายไม่ออกและขาดรายได้!';
+            } else if (state.economyState === 'inflation') {
+                insightEl.className = 'p-3 rounded-xl text-xs font-semibold bg-rose-50 text-rose-900 border border-rose-200';
+                insightEl.innerHTML = '🔥 <strong>ผลกระทบเงินเฟ้อ:</strong> ต้นทุนและราคาสินค้าพุ่งสูงขึ้น ทำให้ลูกค้าใช้เงินจำนวนมากขึ้นแต่ได้สินค้าจำนวนน้อยลง';
+            } else if (boughtItemIds.length === 0) {
+                insightEl.className = 'p-3 rounded-xl text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200';
+                insightEl.innerHTML = '⚠️ <strong>ตลาดเงียบเหงา:</strong> ไม่มีการซื้อขายเกิดขึ้นในรอบนี้ อาจเป็นเพราะราคาสินค้าสูงเกินกำลังซื้อของลูกค้า';
+            } else {
+                insightEl.className = 'p-3 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200';
+                insightEl.innerHTML = '✅ <strong>กลไกตลาดทำงานปกติ:</strong> เกิดการแลกเปลี่ยนสินค้าและเงินหมุนเวียนระหว่างพ่อค้าและลูกค้าอย่างสมดุล';
+            }
+
+            const nextBtn = document.getElementById('nextRoundBtn');
+            nextBtn.innerText = state.round >= state.maxRounds ? 'ดูสรุปผลผู้ชนะและบทเรียน 🏆' : `ไปต่อรอบที่ ${state.round + 1} ➡️`;
+
+            renderChart('roundChart', roundChartInstance, (inst) => roundChartInstance = inst);
+        }
+
+        function nextRound() {
+            playSound('click');
+            if (state.round >= state.maxRounds) {
+                showEndGameScreen();
+            } else {
+                state.round++;
+                document.getElementById('roundSummaryScreen').classList.add('hidden');
+                document.getElementById('playScreen').classList.remove('hidden');
+                startRound();
+            }
+        }
+
+        // ==================== CHARTS RENDERING ====================
+        function renderChart(canvasId, existingInstance, saveCallback) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (existingInstance) {
+                existingInstance.destroy();
+            }
+
+            const newChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: state.history.rounds,
+                    datasets: [
+                        {
+                            label: 'ราคาสินค้าเฉลี่ย (บาท)',
+                            data: state.history.priceIndex,
+                            borderColor: '#f43f5e',
+                            backgroundColor: 'rgba(244, 63, 94, 0.1)',
+                            borderWidth: 2.5,
+                            tension: 0.35,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'เงินหมุนเวียนในตลาด (บาท)',
+                            data: state.history.totalMarketMoney,
+                            borderColor: '#0284c7',
+                            backgroundColor: 'rgba(2, 132, 199, 0.1)',
+                            borderWidth: 2.5,
+                            borderDash: [4, 4],
+                            tension: 0.35,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { boxWidth: 10, font: { family: 'Prompt', size: 10 } }
+                        }
+                    },
+                    scales: {
+                        x: { ticks: { font: { family: 'Prompt', size: 10 } } },
+                        y: {
+                            type: 'linear',
+                            position: 'left',
+                            title: { display: false },
+                            ticks: { font: { size: 9 }, color: '#f43f5e' }
+                        },
+                        y1: {
+                            type: 'linear',
+                            position: 'right',
+                            grid: { drawOnChartArea: false },
+                            ticks: { font: { size: 9 }, color: '#0284c7' }
+                        }
+                    }
+                }
+            });
+
+            saveCallback(newChart);
+        }
+
+        // ==================== END GAME SCREEN ====================
+        function showEndGameScreen() {
+            playSound('win');
+            document.getElementById('roundSummaryScreen').classList.add('hidden');
+            document.getElementById('gameHeader').classList.add('hidden');
+            document.getElementById('endGameScreen').classList.remove('hidden');
+
+            const merchantNet = state.merchantCash - 1000;
+            const uniqueItems = Object.keys(state.collectedItems).filter(k => state.collectedItems[k] > 0).length;
+            const customerScore = calculateCustomerScore();
+            const merchantNormalizedScore = Math.max(0, 250 + merchantNet);
+            const { netSavings, efficiencyPct } = getCustomerValueMetrics();
+
+            const winnerTitle = document.getElementById('winnerTitle');
+            const winnerSubtitle = document.getElementById('winnerSubtitle');
+
+            const merchantFailed = state.merchantCash < 0;
+            const customerIncomplete = uniqueItems < 5;
+            // Customer must not only collect all 5 items, their value-adjusted score must beat the merchant's profit power!
+            const customerNotWorthIt = customerScore <= merchantNormalizedScore;
+
+            if (merchantFailed && (customerIncomplete || customerNotWorthIt)) {
+                winnerTitle.innerText = 'แพ้ทั้งสองฝ่าย! 💥';
+                winnerSubtitle.innerText = `พ่อค้าเงินสดติดลบ และลูกค้าเก็บสินค้าได้ไม่ครบหรือซื้อไม่คุ้มค่า (${uniqueItems}/5 ชนิด)`;
+            } else if (merchantFailed) {
+                winnerTitle.innerText = 'ผู้ชนะคือ ฝ่ายลูกค้า! 🛒';
+                winnerSubtitle.innerText = 'พ่อค้าบริหารสภาพคล่องพลาดจนเงินสดติดลบ!';
+            } else if (customerIncomplete) {
+                winnerTitle.innerText = 'ผู้ชนะคือ ฝ่ายพ่อค้า! 🏪';
+                winnerSubtitle.innerText = `ฝ่ายลูกค้าแพ้เนื่องจากสะสมสินค้าไม่ครบเป้าหมาย (เก็บได้เพียง ${uniqueItems}/5 ชนิด)`;
+            } else if (customerNotWorthIt) {
+                winnerTitle.innerText = 'ผู้ชนะคือ ฝ่ายพ่อค้า! 🏪';
+                winnerSubtitle.innerText = `ลูกค้าเก็บครบ 5 ชนิด แต่ซื้อของแพงเกินไป (${customerScore} แต้ม) สู้กำไรพ่อค้า (${merchantNormalizedScore} แต้ม) ไม่ได้!`;
+            } else {
+                winnerTitle.innerText = 'ผู้ชนะคือ ฝ่ายลูกค้า! 🛒';
+                winnerSubtitle.innerText = `ลูกค้าเก็บครบ 5/5 ชนิดและวางแผนซื้อได้คุ้มค่า (${customerScore} แต้ม) ชนะกำไรพ่อค้า (${merchantNormalizedScore} แต้ม)!`;
+            }
+
+            // Populate Classroom Score Ticket
+            leaderboardFilter = 'all';
+            const finalRankings = getCombinedLeaderboard();
+            const myRankIdx = finalRankings.findIndex(p => p.isYou);
+            document.getElementById('ticketRoomCode').innerText = `ROOM: ${state.roomCode}`;
+            document.getElementById('ticketPlayerName').innerText = state.playerName;
+            document.getElementById('ticketRoleBadge').innerText = state.mode === 'pass'
+                ? 'โหมด: เล่นคู่ 2 คน'
+                : `บทบาท: ${state.userRole === 'merchant' ? '🏪 พ่อค้า' : '🛒 ลูกค้า'} (${getMyNormalizedRankScore().toLocaleString()} แต้ม)`;
+            document.getElementById('ticketRankDisplay').innerText = `#${myRankIdx + 1} / ${finalRankings.length}`;
+
+            document.getElementById('finalMerchantCash').innerText = `${state.merchantCash.toLocaleString()} ฿`;
+            const netEl = document.getElementById('finalMerchantNet');
+            netEl.innerText = `กำไรสุทธิ ${merchantNet >= 0 ? '+' : ''}${merchantNet.toLocaleString()} ฿`;
+            netEl.className = `text-[11px] font-semibold ${merchantNet >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+            document.getElementById('finalMerchantPowerScore').innerText = `แต้มพลังกำไร: ${merchantNormalizedScore.toLocaleString()} แต้ม`;
+
+            document.getElementById('finalCustomerScore').innerText = `${customerScore.toLocaleString()} แต้ม`;
+            const custItemsEl = document.getElementById('finalCustomerItems');
+            if (uniqueItems < 5) {
+                custItemsEl.innerText = `❌ ไม่ครบเป้าหมาย (${uniqueItems}/5 ชนิด - แพ้)`;
+                custItemsEl.className = 'text-[11px] font-bold text-rose-600';
+            } else if (customerNotWorthIt) {
+                custItemsEl.innerText = `⚠️ ครบ 5/5 ชนิด แต่แพ้ความคุ้มค่า`;
+                custItemsEl.className = 'text-[11px] font-bold text-amber-600';
+            } else {
+                custItemsEl.innerText = `✅ ครบ 5/5 ชนิด & คุ้มค่าชนะพ่อค้า!`;
+                custItemsEl.className = 'text-[11px] font-bold text-emerald-600';
+            }
+
+            const effEl = document.getElementById('finalCustomerEfficiency');
+            effEl.innerText = netSavings >= 0
+                ? `ประหยัดจากราคาปกติ +${netSavings} ฿ (+${efficiencyPct}%)`
+                : `จ่ายแพงกว่าปกติ ${Math.abs(netSavings)} ฿ (${efficiencyPct}%)`;
+            effEl.className = `text-[10px] font-bold mt-0.5 ${netSavings >= 0 ? 'text-emerald-700' : 'text-rose-600'}`;
+
+            // Render Final Collected Sticker Showcase with Unified Artwork
+            document.getElementById('finalCollectionBadge').innerText = uniqueItems < 5
+                ? `❌ ขาดอีก ${5 - uniqueItems} ชนิด (${uniqueItems}/5)`
+                : `✅ ครบ 5/5 ชนิด`;
+            const finalGrid = document.getElementById('finalCollectedGrid');
+            finalGrid.innerHTML = PRODUCTS.map(p => {
+                const qty = state.collectedItems[p.id] || 0;
+                const isCollected = qty > 0;
+                return `
+                <div class="flex flex-col items-center p-1.5 rounded-2xl border ${isCollected ? 'bg-sky-50/80 border-sky-300' : 'bg-slate-100 border-slate-200 opacity-45 grayscale'}">
+                    ${renderProductArt(p.id, 'sm')}
+                    <span class="text-[9px] font-bold text-slate-700 truncate w-full text-center mt-1">${p.name.replace('พรีเมียม', '').replace('ออร์แกนิก', '').replace('เกรดเอ', '')}</span>
+                    <span class="text-[9px] font-extrabold ${isCollected ? 'text-sky-700' : 'text-slate-400'}">${qty > 0 ? 'x' + qty + ' ชิ้น' : 'ขาด'}</span>
+                </div>
+                `;
+            }).join('');
+
+            renderChart('finalChart', finalChartInstance, (inst) => finalChartInstance = inst);
+        }
+
+        function resetToSetup() {
+            playSound('click');
+            document.getElementById('endGameScreen').classList.add('hidden');
+            document.getElementById('setupScreen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
